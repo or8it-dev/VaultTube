@@ -1,0 +1,38 @@
+# Build output
+bin/
+obj/
+out/
+publish/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.DotSettings.user
+rider.config
+
+# Secrets (Google OAuth etc.): never commit these
+client_secret*.json
+*.token
+*.tokens
+.env
+secrets.json
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+settings.json
+
+# Bundled tools (download per-platform, do not commit binaries)
+src/VaultTube.Desktop/tools/*
+!src/VaultTube.Desktop/tools/README.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test output
+TestResults/

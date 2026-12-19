@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Change this one line if your installed .NET SDK is older (e.g. net9.0 or net8.0). -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

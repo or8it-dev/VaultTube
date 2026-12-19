@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>VaultTube</AssemblyName>
+    <RootNamespace>VaultTube.Desktop</RootNamespace>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VaultTube.Core\VaultTube.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copy the optional bundled tools folder (yt-dlp, mpv) next to the built app. -->
+    <None Include="tools\**" CopyToOutputDirectory="PreserveNewest" LinkBase="tools" />
+  </ItemGroup>
+
+</Project>
