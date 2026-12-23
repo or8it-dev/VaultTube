@@ -5,6 +5,8 @@
     <AssemblyName>VaultTube</AssemblyName>
     <RootNamespace>VaultTube.Desktop</RootNamespace>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- Assigning an [ObservableProperty] backing field in a constructor is intentional (it skips the change handler). -->
+    <NoWarn>$(NoWarn);MVVMTK0034</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,6 +14,11 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Icon fonts (Flaticon UIcons) -->
+    <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 
   <ItemGroup>

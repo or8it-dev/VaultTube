@@ -1,51 +1,605 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:VaultTube.Desktop.Controls"
         x:Class="VaultTube.Desktop.MainWindow"
         Title="VaultTube"
-        Width="780" Height="460"
-        MinWidth="560" MinHeight="380">
+        Width="1280" Height="780"
+        MinWidth="980" MinHeight="600"
+        WindowState="{Binding WindowState, Mode=TwoWay}">
 
-  <StackPanel Margin="24" Spacing="14">
+  <Window.Resources>
+    <!-- One row for a video in the Search and Feed lists -->
+    <DataTemplate x:Key="VideoRowTemplate">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,4">
+        <Border Grid.Column="0" Width="148" Height="83" CornerRadius="10" ClipToBounds="True" Background="#3F4145">
+          <Grid>
+            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="{Binding ThumbOpacity}" Classes="fade" />
+            <Border IsVisible="{Binding HasDuration}" Background="#CC000000" CornerRadius="4" Padding="4,1"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="5">
+              <TextBlock Text="{Binding DurationText}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+            </Border>
+          </Grid>
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Top">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Channel}" FontSize="12" Foreground="#C4C8D2" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding CardMeta}" FontSize="12" Foreground="#9AA0AC" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
 
-    <TextBlock Text="VaultTube" FontSize="30" FontWeight="Bold" />
+    <!-- Big YouTube-style card for the grid -->
+    <DataTemplate x:Key="VideoCardTemplate">
+      <StackPanel Width="288" Spacing="8" Margin="6,6,6,14">
+        <Border Width="288" Height="162" CornerRadius="10" ClipToBounds="True" Background="#3F4145">
+          <Grid>
+            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="{Binding ThumbOpacity}" Classes="fade" />
+            <Border IsVisible="{Binding IsNew}" Background="#3CC8B4" CornerRadius="5" Padding="7,2"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+              <TextBlock Text="NEW" Foreground="#1B2B29" FontSize="11" FontWeight="Bold" />
+            </Border>
+            <Border IsVisible="{Binding HasDuration}"
+                    Background="#CC000000" CornerRadius="4" Padding="5,1"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6">
+              <TextBlock Text="{Binding DurationText}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+            </Border>
+          </Grid>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Border Width="36" Height="36" CornerRadius="18" Background="{Binding AvatarBrush}" VerticalAlignment="Top">
+            <TextBlock Text="{Binding ChannelInitial}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Channel}" FontSize="12" Foreground="#C4C8D2" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding CardMeta}" FontSize="12" Foreground="#9AA0AC" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
 
-    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-      <TextBox Grid.Column="0"
-               Text="{Binding Url}"
-               Watermark="Paste a YouTube link or video ID" />
-      <Button Grid.Column="1"
-              Content="Load"
-              Command="{Binding LoadCommand}"
-              IsEnabled="{Binding !IsBusy}" />
-      <Button Grid.Column="2"
-              Content="Play"
-              Command="{Binding PlayCommand}" />
-      <Button Grid.Column="3"
-              Content="Stop"
-              Command="{Binding StopCommand}" />
+  <DockPanel Margin="{Binding WindowMargin}">
+
+    <!-- Top bar: logo, big centered search with the search button attached, YouTube style -->
+    <Border DockPanel.Dock="Top" ClipToBounds="True" MaxHeight="{Binding TopBarMax}" Opacity="{Binding ChromeOpacity}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="4,0,12,0">
+        <Border Width="36" Height="26" CornerRadius="8" Background="#6684FA">
+          <TextBlock Classes="icon solid" Text="{StaticResource GIPlay}" FontSize="13" />
+        </Border>
+        <TextBlock FontSize="23" FontWeight="Bold" VerticalAlignment="Center"><Run Text="Vault" /><Run Text="Tube" Foreground="#6684FA" /></TextBlock>
+      </StackPanel>
+      <Grid Grid.Column="1" ColumnDefinitions="*,Auto" MaxWidth="760" HorizontalAlignment="Stretch">
+        <TextBox Grid.Column="0"
+                 CornerRadius="21,0,0,21" Padding="20,10" MinHeight="42"
+                 KeyDown="OnSearchKeyDown"
+                 Text="{Binding SearchText}"
+                 Watermark="Search YouTube, or paste a link or video ID" />
+        <Button Grid.Column="1" Command="{Binding SearchCommand}" Background="#515152"
+                CornerRadius="0,21,21,0" Padding="22,0" MinHeight="42" ToolTip.Tip="Search">
+          <TextBlock Classes="icon" Text="{StaticResource GISearch}" />
+        </Button>
+      </Grid>
     </Grid>
+    </Border>
 
-    <StackPanel Spacing="4">
-      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding Details}" Opacity="0.7" />
-      <TextBlock Text="{Binding SelectedFormats}" Opacity="0.7" TextWrapping="Wrap" />
-    </StackPanel>
+    <ProgressBar DockPanel.Dock="Top"
+                 IsIndeterminate="True"
+                 IsVisible="{Binding IsBusy}"
+                 Margin="0,0,0,8" />
 
-    <StackPanel Orientation="Horizontal" Spacing="12">
-      <TextBlock Text="Codec" VerticalAlignment="Center" />
-      <ComboBox ItemsSource="{Binding CodecOptions}"
-                SelectedItem="{Binding Codec}"
-                Width="120" />
-      <TextBlock Text="Smoothness" VerticalAlignment="Center" Margin="12,0,0,0" />
-      <ComboBox ItemsSource="{Binding SmoothnessOptions}"
-                SelectedItem="{Binding Smoothness}"
-                Width="140" />
-    </StackPanel>
+    <!-- Bottom bar: status message, yt-dlp version, update button -->
+    <Border DockPanel.Dock="Bottom" ClipToBounds="True" MaxHeight="{Binding BottomBarMax}" Opacity="{Binding ChromeOpacity}">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,12,0,0">
+      <TextBlock Grid.Column="0" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Text="{Binding YtDlpVersion}" Opacity="0.6" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Classes="quiet" Content="Update yt-dlp" Command="{Binding UpdateYtDlpCommand}" />
+    </Grid>
+    </Border>
 
-    <TextBlock Text="YouTube serves at most 60fps. Smooth and Motion add synthetic frames (Motion currently behaves like Smooth)."
-               FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+    <!-- Main area: tabs on the left, video page on the right -->
+    <Grid x:Name="MainArea">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="{Binding VideoColumnWidth}" />
+        <ColumnDefinition Width="{Binding GapWidth}" />
+        <ColumnDefinition Width="{Binding SidebarWidth}" />
+      </Grid.ColumnDefinitions>
 
-    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+      <TabControl Grid.Column="2" ClipToBounds="True" SelectedIndex="{Binding SelectedTab}" IsVisible="{Binding SidebarVisible}" Opacity="{Binding SidebarOpacity}">
 
-  </StackPanel>
+        <!-- Search results -->
+        <TabItem Header="Search">
+          <Panel>
+            <ListBox Classes="grid" IsVisible="{Binding GridVisible}" Opacity="{Binding GridOpacity}"
+                     ItemsSource="{Binding Results}"
+                     SelectedItem="{Binding SelectedResult}"
+                     ItemTemplate="{StaticResource VideoCardTemplate}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+            </ListBox>
+            <ListBox IsVisible="{Binding ListVisible}" Opacity="{Binding ListOpacity}"
+                     ItemsSource="{Binding Results}"
+                     SelectedItem="{Binding SelectedResult}"
+                     ItemTemplate="{StaticResource VideoRowTemplate}" />
+          </Panel>
+        </TabItem>
+
+        <!-- New videos from subscribed channels -->
+        <TabItem Header="Feed">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,8,0,8">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding Subscriptions.FeedInfo}"
+                         Opacity="0.7"
+                         TextWrapping="Wrap"
+                         VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="Refresh" Command="{Binding Subscriptions.RefreshCommand}" />
+            </Grid>
+            <ProgressBar DockPanel.Dock="Top"
+                         IsIndeterminate="True"
+                         IsVisible="{Binding Subscriptions.IsRefreshing}"
+                         Margin="0,0,0,8" />
+            <Panel>
+              <ListBox Classes="grid" IsVisible="{Binding GridVisible}" Opacity="{Binding GridOpacity}"
+                       ItemsSource="{Binding Subscriptions.Feed}"
+                       SelectedItem="{Binding Subscriptions.SelectedFeedItem}"
+                       ItemTemplate="{StaticResource VideoCardTemplate}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+              </ListBox>
+              <ListBox IsVisible="{Binding ListVisible}" Opacity="{Binding ListOpacity}"
+                       ItemsSource="{Binding Subscriptions.Feed}"
+                       SelectedItem="{Binding Subscriptions.SelectedFeedItem}"
+                       ItemTemplate="{StaticResource VideoRowTemplate}" />
+            </Panel>
+          </DockPanel>
+        </TabItem>
+
+        <!-- Channels you follow -->
+        <TabItem Header="Subscriptions">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,8,0,8">
+              <TextBox Grid.Column="0"
+                       KeyDown="OnAddChannelKeyDown"
+                       Text="{Binding Subscriptions.AddText}"
+                       Watermark="@handle, channel link or channel ID" />
+              <Button Grid.Column="1" Content="Add" Command="{Binding Subscriptions.AddCommand}" />
+              <Button Grid.Column="2" Content="Import CSV..." Click="OnImportClicked" />
+            </Grid>
+            <CheckBox DockPanel.Dock="Top"
+                      Content="Desktop notifications for new uploads (Linux)"
+                      IsChecked="{Binding Subscriptions.NotificationsEnabled}"
+                      Margin="0,0,0,8" />
+            <ListBox ItemsSource="{Binding Subscriptions.Channels}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,2">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding Name}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <CheckBox Grid.Column="1" Content="Notify" IsChecked="{Binding Notify}" />
+                    <Button Grid.Column="2" Content="Unsubscribe" Command="{Binding UnsubscribeCommand}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </TabItem>
+
+        <!-- Download queue -->
+        <TabItem Header="Downloads">
+          <DockPanel>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,8">
+              <ComboBox ItemsSource="{Binding Downloads.PresetOptions}"
+                        SelectedItem="{Binding Downloads.SelectedPreset}"
+                        MinWidth="220"
+                        Margin="0,0,8,8" />
+              <Button Content="Open folder" Command="{Binding Downloads.OpenFolderCommand}" Margin="0,0,8,8" />
+              <Button Content="Clear finished" Command="{Binding Downloads.ClearFinishedCommand}" Margin="0,0,0,8" />
+            </WrapPanel>
+            <ListBox ItemsSource="{Binding Downloads.Items}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="3" Margin="0,6">
+                    <TextBlock Grid.Row="0" Grid.ColumnSpan="2"
+                               Text="{Binding Title}"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               MaxLines="2"
+                               TextTrimming="CharacterEllipsis" />
+                    <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding Percent}" Maximum="100" />
+                    <StackPanel Grid.Row="2" Grid.Column="0" Spacing="1">
+                      <TextBlock Text="{Binding Status}" FontSize="12" />
+                      <TextBlock Text="{Binding Detail}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" />
+                      <Button Content="Show folder" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsFinished}" />
+                      <Button Content="Remove" Command="{Binding RemoveCommand}" IsVisible="{Binding IsFinished}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </TabItem>
+
+        <!-- Local playlists and Watch later -->
+        <TabItem Header="Playlists">
+          <DockPanel>
+            <ComboBox DockPanel.Dock="Top"
+                      ItemsSource="{Binding Playlists.Lists}"
+                      SelectedItem="{Binding Playlists.SelectedList}"
+                      HorizontalAlignment="Stretch"
+                      Margin="0,8,0,8">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+              <TextBox Grid.Column="0" Text="{Binding Playlists.NameText}" Watermark="Playlist name" />
+              <Button Grid.Column="1" Content="New" Command="{Binding Playlists.CreateCommand}" />
+              <Button Grid.Column="2" Content="Rename" Command="{Binding Playlists.RenameCommand}" IsEnabled="{Binding Playlists.CanEditList}" />
+              <Button Grid.Column="3" Content="Delete" Command="{Binding Playlists.DeleteCommand}" IsEnabled="{Binding Playlists.CanEditList}" />
+            </Grid>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Playlists.Message}" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <ListBox ItemsSource="{Binding Playlists.Videos}"
+                     SelectedItem="{Binding Playlists.SelectedVideo}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,4">
+                    <Border Grid.Column="0" Width="128" Height="72" CornerRadius="4" ClipToBounds="True" Background="#3F4145">
+                      <Image Source="{Binding Row.Thumbnail}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Row.Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Row.Subtitle}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Content="Up" Command="{Binding MoveUpCommand}" />
+                      <Button Content="Down" Command="{Binding MoveDownCommand}" />
+                      <Button Content="Remove" Command="{Binding RemoveCommand}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </TabItem>
+
+        <!-- Videos you played, with resume -->
+        <TabItem Header="History">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,8,0,8">
+              <TextBlock Grid.Column="0" Text="{Binding History.Info}" Opacity="0.7" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="Clear history" Command="{Binding History.ClearCommand}" />
+            </Grid>
+            <ListBox ItemsSource="{Binding History.Items}"
+                     SelectedItem="{Binding History.SelectedItem}"
+                     ItemTemplate="{StaticResource VideoRowTemplate}" />
+          </DockPanel>
+        </TabItem>
+
+        <TabItem Header="Settings">
+          <TabControl Margin="0,4,0,0">
+              <TabItem Header="Tools">
+                <ScrollViewer>
+                  <StackPanel Spacing="10" Margin="0,12,12,8">
+<ItemsControl ItemsSource="{Binding Tools.Lines}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" FontSize="12" Opacity="0.85" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <WrapPanel IsEnabled="{Binding Tools.IsIdle}">
+                <Button Content="Install missing tools" Command="{Binding Tools.InstallMissingCommand}" Margin="0,0,8,8" />
+                <Button Classes="quiet" Content="Update all tools" Command="{Binding Tools.ReinstallAllCommand}" Margin="0,0,8,8" />
+                <Button Content="Install mpv" Command="{Binding Tools.InstallMpvCommand}" IsVisible="{Binding Tools.CanInstallMpv}" Margin="0,0,8,8" />
+                <Button Classes="quiet" Content="Check again" Command="{Binding Tools.RefreshCommand}" Margin="0,0,8,8" />
+              </WrapPanel>
+              <TextBlock Text="{Binding Tools.Message}" TextWrapping="Wrap" Opacity="0.9" />
+              <TextBlock Text="{Binding Tools.MpvNote}" FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Tools.PlayerLogFile, StringFormat='Embedded player log: {0}'}" FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Tools.ToolsFolder, StringFormat='yt-dlp, Deno and ffmpeg are kept in {0}'}" FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+
+              
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="Player">
+                <ScrollViewer>
+                  <StackPanel Spacing="10" Margin="0,12,12,8">
+<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                <TextBlock Grid.Row="0" Text="Play videos" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding SettingsPage.PlayerModeOptions}" SelectedItem="{Binding SettingsPage.SelectedPlayerMode}" MinWidth="240" />
+                <TextBlock Grid.Row="1" Text="Pop-out window" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding SettingsPage.PopOutStyleOptions}" SelectedItem="{Binding SettingsPage.SelectedPopOutStyle}" MinWidth="240" />
+                <TextBlock Grid.Row="2" Text="Video decoder" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SettingsPage.DecoderOptions}" SelectedItem="{Binding SettingsPage.SelectedDecoder}" MinWidth="240" />
+              </Grid>
+              <TextBlock Text="Decoder applies to the next video. Press I while playing to see whether hardware decoding is active; the reason it isn't is written to player.log. On Fedora, hardware decoding of NVIDIA cards needs the NVIDIA CUDA libraries plus a full ffmpeg (RPM Fusion); the stock ffmpeg-free build leaves out much of it." FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+              <TextBlock Text="Icons: Flaticon UIcons by Flaticon (flaticon.com/uicons), used under the Flaticon license with credit." FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+              <TextBlock Text="Shortcuts: Space pause, Left/Right seek 5s, Up/Down volume, F fullscreen, I playback stats, Esc leave fullscreen." FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="Playback">
+                <ScrollViewer>
+                  <StackPanel Spacing="10" Margin="0,12,12,8">
+<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                <TextBlock Grid.Row="0" Text="Codec" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding CodecOptions}" SelectedItem="{Binding Codec}" MinWidth="200" />
+                <TextBlock Grid.Row="1" Text="Smoothness" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding SmoothnessOptions}" SelectedItem="{Binding Smoothness}" MinWidth="200" />
+                <TextBlock Grid.Row="3" Text="Audio language" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding SettingsPage.AudioLanguageOptions}" SelectedItem="{Binding SettingsPage.SelectedAudioLanguage}" MinWidth="200" />
+                <TextBlock Grid.Row="2" Text="Highest quality" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SettingsPage.HeightOptions}" SelectedItem="{Binding SettingsPage.SelectedHeight}" MinWidth="200" />
+              </Grid>
+              <TextBlock Text="YouTube serves at most 60fps. Smooth and Motion add synthetic frames in the mpv window (Pop out); Motion currently behaves like Smooth."
+                         FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+              <CheckBox Content="Skip sponsors, self-promotion and reminders (SponsorBlock)" IsChecked="{Binding SettingsPage.SponsorBlock}" />
+              <TextBlock Text="Asks sponsor.ajay.app about each video you play, sending only a short hash of its ID. Works in the embedded player." FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+              <CheckBox Content="Hide Shorts" IsChecked="{Binding SettingsPage.HideShorts}" />
+              <TextBlock Text="Removes Shorts from search results and your subscriptions feed, and refuses Shorts links. Feed videos are checked against YouTube once each. Takes effect on the next search or refresh."
+                         FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="Downloads">
+                <ScrollViewer>
+                  <StackPanel Spacing="10" Margin="0,12,12,8">
+<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="12">
+                <TextBlock Text="Default preset" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Downloads.PresetOptions}" SelectedItem="{Binding Downloads.SelectedPreset}" MinWidth="240" />
+              </Grid>
+              <CheckBox Content="Embed the thumbnail in downloaded files (needs ffmpeg)" IsChecked="{Binding SettingsPage.EmbedThumbnail}" />
+
+              
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="Subscriptions">
+                <ScrollViewer>
+                  <StackPanel Spacing="10" Margin="0,12,12,8">
+<CheckBox Content="Desktop notifications for new uploads (Linux)" IsChecked="{Binding Subscriptions.NotificationsEnabled}" />
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="12">
+                <TextBlock Text="Check for new videos" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding SettingsPage.PollOptions}" SelectedItem="{Binding SettingsPage.SelectedPoll}" MinWidth="200" />
+              </Grid>
+
+              
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="Paths">
+                <ScrollViewer>
+                  <StackPanel Spacing="10" Margin="0,12,12,8">
+<TextBlock Text="Downloads folder" FontSize="12" Opacity="0.7" />
+              <TextBox Text="{Binding SettingsPage.DownloadFolder}" Watermark="~/Videos/VaultTube" />
+              <TextBlock Text="yt-dlp" FontSize="12" Opacity="0.7" />
+              <TextBox Text="{Binding SettingsPage.YtDlpPath}" Watermark="Found automatically" />
+              <TextBlock Text="mpv" FontSize="12" Opacity="0.7" />
+              <TextBox Text="{Binding SettingsPage.MpvPath}" Watermark="Found automatically" />
+              <Button Content="Save paths" Command="{Binding SettingsPage.SavePathsCommand}" HorizontalAlignment="Left" />
+              <TextBlock Text="{Binding SettingsPage.Message}" TextWrapping="Wrap" Opacity="0.8" />
+              <TextBlock Text="{Binding SettingsPage.SettingsFile}" FontSize="12" Opacity="0.5" TextWrapping="Wrap" />
+
+
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+          </TabControl>
+        </TabItem>
+
+      </TabControl>
+
+      <!-- Video page: video on top (floating pill when windowed, side rail in fullscreen), details underneath -->
+      <Grid Grid.Column="0" ClipToBounds="True" IsVisible="{Binding WatchVisible}" Opacity="{Binding WatchOpacity}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Button Grid.Row="0" Classes="quiet" Command="{Binding CloseVideoCommand}"
+                ClipToBounds="True" MaxHeight="{Binding BackMax}" Opacity="{Binding ChromeOpacity}"
+                HorizontalAlignment="Left" Margin="{Binding BackMargin}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="icon" Text="{StaticResource GIBack}" FontSize="15" />
+            <TextBlock Text="Back to browsing" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <!-- The embedded player draws here; the thumbnail covers it until a video is playing. Click to pause, double-click for fullscreen. -->
+        <Border Grid.Row="1"
+                x:Name="VideoArea"
+                CornerRadius="8"
+                ClipToBounds="True"
+                Background="Black"
+                Focusable="True"
+                PointerPressed="OnVideoPressed">
+          <Grid>
+            <controls:MpvVideoControl Host="{Binding Player}" />
+            <Image Classes="fade" Source="{Binding VideoThumbnail}"
+                   Stretch="Uniform"
+                   Opacity="{Binding Player.ThumbCoverOpacity}" IsHitTestVisible="False" />
+            <TextBlock Classes="fade" Text="Buffering..."
+                       Opacity="{Binding Player.BufferingOpacity}" IsHitTestVisible="False"
+                       Foreground="White"
+                       Margin="12"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Top" />
+            <TextBlock Classes="fade" Text="Paused"
+                       Opacity="{Binding Player.PausedOpacity}" IsHitTestVisible="False"
+                       Foreground="White"
+                       Margin="12"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Top" />
+
+            <!-- Playback stats (press I) -->
+            <Border Classes="fade" Opacity="{Binding Player.StatsOpacity}" IsHitTestVisible="False"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,48,0,0" Padding="14,10"
+                    CornerRadius="12" Background="#D9303236" BorderBrush="#6684FA" BorderThickness="1">
+              <TextBlock Text="{Binding Player.StatsText}" FontFamily="monospace" FontSize="12" Foreground="White" />
+            </Border>
+
+            <!-- Windowed: floating pill (hides when the mouse is still) -->
+            <Grid Opacity="{Binding PillOpacity}" IsHitTestVisible="{Binding PillHit}">
+              <Border Classes="fade" Opacity="{Binding Player.ActiveOpacity}" IsHitTestVisible="{Binding Player.IsActive}"
+                      HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                      MaxWidth="620" Margin="16,0,16,16" Padding="16,10"
+                      CornerRadius="28" Background="#D9303236" BorderBrush="#515152" BorderThickness="1">
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+                    <Button Classes="round" Command="{Binding Player.SkipBackCommand}" ToolTip.Tip="Back 10 seconds"><TextBlock Classes="icon" Text="{StaticResource GITimePast}" /></Button>
+                    <Button Classes="round" Background="#6684FA" Width="52" Height="52" CornerRadius="26" Command="{Binding Player.TogglePauseCommand}" ToolTip.Tip="{Binding Player.PauseText}"><TextBlock Classes="icon solid" Text="{Binding Player.PlayPauseGlyph}" FontSize="22" /></Button>
+                    <Button Classes="round" Command="{Binding Player.SkipForwardCommand}" ToolTip.Tip="Forward 10 seconds"><TextBlock Classes="icon" Text="{StaticResource GITimeForward}" /></Button>
+                  </StackPanel>
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Text="{Binding Player.TimeText}" Foreground="White" VerticalAlignment="Center" FontSize="12" />
+                    <Slider x:Name="SeekSlider" Grid.Column="1" Minimum="0" Maximum="{Binding Player.SeekMax}" Value="{Binding Player.SeekValue}" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="icon" Text="{StaticResource GIVolume}" FontSize="16" /><Slider Minimum="0" Maximum="130" Value="{Binding Player.Volume}" Width="90" ToolTip.Tip="Volume" />
+                      <ComboBox ItemsSource="{Binding Player.SpeedOptions}" SelectedItem="{Binding Player.SelectedSpeed}" Width="84" />
+                      <Button Classes="round" Command="{Binding PopOutCommand}" ToolTip.Tip="Pop out"><TextBlock Classes="icon" Text="{StaticResource GIPopOut}" /></Button>
+                      <Button Classes="round" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="Fullscreen (F)"><TextBlock Classes="icon" Text="{StaticResource GIExpand}" /></Button>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Fullscreen: side rail only (hides when the mouse is still) -->
+            <Grid Opacity="{Binding RailOpacity}" IsHitTestVisible="{Binding RailHit}">
+              <Border Classes="fade" Opacity="{Binding Player.ActiveOpacity}" IsHitTestVisible="{Binding Player.IsActive}"
+                      HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Margin="20,0,0,0" Padding="10" CornerRadius="20" Background="#D9303236" BorderBrush="#515152" BorderThickness="1">
+                <StackPanel Spacing="8">
+                  <Button Command="{Binding Player.TogglePauseCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon solid" Text="{Binding Player.PlayPauseGlyph}" FontSize="16" /><TextBlock Text="{Binding Player.PauseText}" VerticalAlignment="Center" /></StackPanel></Button>
+                  <Button Command="{Binding Player.SkipBackCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon" Text="{StaticResource GITimePast}" FontSize="16" /><TextBlock Text="10 s" VerticalAlignment="Center" /></StackPanel></Button>
+                  <Button Command="{Binding Player.SkipForwardCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon" Text="{StaticResource GITimeForward}" FontSize="16" /><TextBlock Text="10 s" VerticalAlignment="Center" /></StackPanel></Button>
+                  <Button Command="{Binding Player.CycleSpeedCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10" ToolTip.Tip="Change speed"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon" Text="{StaticResource GISpeed}" FontSize="16" /><TextBlock Text="{Binding Player.SpeedText}" VerticalAlignment="Center" /></StackPanel></Button>
+                  <Button Command="{Binding PopOutCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon" Text="{StaticResource GIPopOut}" FontSize="16" /><TextBlock Text="Pop out" VerticalAlignment="Center" /></StackPanel></Button>
+                  <Button Command="{Binding ToggleFullscreenCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10" ToolTip.Tip="Leave fullscreen (Esc)"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon" Text="{StaticResource GICompress}" FontSize="16" /><TextBlock Text="Exit" VerticalAlignment="Center" /></StackPanel></Button>
+                </StackPanel>
+              </Border>
+              <Border IsVisible="{Binding Player.IsActive}"
+                      VerticalAlignment="Bottom" Margin="110,0,20,16" Padding="14,8"
+                      CornerRadius="16" Background="#D9303236" BorderBrush="#515152" BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <Slider x:Name="FullSeekSlider" Minimum="0" Maximum="{Binding Player.SeekMax}" Value="{Binding Player.SeekValue}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Player.TimeText}" Foreground="White" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </Grid>
+          </Grid>
+        </Border>
+
+        <!-- Title, channel row (avatar, name, Subscribe), Play and the three-line menu; everything else lives in the menu -->
+        <StackPanel Grid.Row="2" ClipToBounds="True" MaxHeight="{Binding InfoMax}" Opacity="{Binding ChromeOpacity}" Spacing="12" Margin="{Binding InfoMargin}">
+          <TextBlock Text="{Binding VideoTitle}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+            <Border Grid.Column="0" Width="44" Height="44" CornerRadius="22" Background="{Binding VideoChannelBrush}">
+              <TextBlock Text="{Binding VideoChannelInitial}" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{Binding VideoChannel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding VideoMeta}" FontSize="12" Foreground="#9AA0AC" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="subscribe" Content="{Binding SubscribeText}" Command="{Binding ToggleSubscribeCommand}"
+                    IsEnabled="{Binding CanSubscribe}" VerticalAlignment="Center" />
+            <Button Grid.Column="3" Command="{Binding PlayCommand}" VerticalAlignment="Center" MinWidth="96">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <TextBlock Classes="icon solid" Text="{StaticResource GIPlay}" FontSize="14" />
+                <TextBlock Text="Play" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          <Button Grid.Column="4" Classes="quiet" VerticalAlignment="Center" Padding="12,10" ToolTip.Tip="Video options">
+            <TextBlock Classes="icon" Text="{StaticResource GIMenu}" />
+            <Button.Flyout>
+              <Flyout Placement="TopEdgeAlignedRight">
+                <ScrollViewer MaxHeight="560" Width="470">
+                  <StackPanel Spacing="12" Margin="2,2,10,2">
+          <WrapPanel>
+            <TextBlock Text="Quality" VerticalAlignment="Center" Margin="0,0,8,8" />
+            <ComboBox ItemsSource="{Binding QualityOptions}"
+                      SelectedItem="{Binding SelectedQuality}"
+                      MinWidth="200"
+                      Margin="0,0,16,8" />
+
+            <TextBlock Text="Codec" VerticalAlignment="Center" Margin="0,0,8,8" />
+            <ComboBox ItemsSource="{Binding CodecOptions}"
+                      SelectedItem="{Binding Codec}"
+                      Width="110"
+                      Margin="0,0,16,8" />
+
+            <TextBlock Text="Smoothness" VerticalAlignment="Center" Margin="0,0,8,8" />
+            <ComboBox ItemsSource="{Binding SmoothnessOptions}"
+                      SelectedItem="{Binding Smoothness}"
+                      Width="130"
+                      Margin="0,0,0,8" />
+          </WrapPanel>
+
+          <WrapPanel IsVisible="{Binding HasAudioChoices}">
+            <TextBlock Text="Audio language" VerticalAlignment="Center" Margin="0,0,8,8" />
+            <ComboBox ItemsSource="{Binding AudioChoices}"
+                      SelectedItem="{Binding SelectedAudioChoice}"
+                      MinWidth="220"
+                      Margin="0,0,0,8" />
+          </WrapPanel>
+
+          <TextBlock Text="{Binding SelectedFormats}" Opacity="0.7" TextWrapping="Wrap" />
+
+          <WrapPanel>
+            <Button Classes="quiet" Content="Stop" Command="{Binding StopCommand}" Margin="0,0,8,8" />
+            <Button Classes="quiet" Content="Pop out" Command="{Binding PopOutCommand}" Margin="0,0,16,8"
+                    ToolTip.Tip="Continue in a normal mpv window (fullscreen, shaders, and so on) from the same spot" />
+            <Button Content="Download" Command="{Binding DownloadCommand}" Margin="0,0,8,8" />
+            <ComboBox ItemsSource="{Binding Downloads.PresetOptions}"
+                      SelectedItem="{Binding Downloads.SelectedPreset}"
+                      MinWidth="220"
+                      Margin="0,0,16,8" />
+          </WrapPanel>
+
+          <WrapPanel>
+            <Button Classes="quiet" Content="Watch later" Command="{Binding WatchLaterCommand}" Margin="0,0,16,8" />
+            <ComboBox ItemsSource="{Binding Playlists.Lists}"
+                      SelectedItem="{Binding Playlists.AddTarget}"
+                      MinWidth="200"
+                      Margin="0,0,8,8">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Classes="quiet" Content="Add to playlist" Command="{Binding AddToPlaylistCommand}" Margin="0,0,0,8" />
+          </WrapPanel>
+
+          <TextBlock Text="YouTube serves at most 60fps. Smooth and Motion add synthetic frames in the mpv window (Pop out); Motion currently behaves like Smooth."
+                     FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+
+
+                    <CheckBox Content="Show playback stats (I)" IsChecked="{Binding Player.ShowStats}" />
+
+                    <TextBlock Text="{Binding VideoDescription}" Opacity="0.8" TextWrapping="Wrap" MaxHeight="180" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </ScrollViewer>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          </Grid>
+        </StackPanel>
+      </Grid>
+
+    </Grid>
+  </DockPanel>
 </Window>

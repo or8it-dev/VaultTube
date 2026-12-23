@@ -23,6 +23,23 @@ public sealed record StreamFormat
     public double? Tbr { get; init; }
     public string? FormatNote { get; init; }
 
+    /// <summary>Audio language as reported by yt-dlp, such as "en" or "es-US". Null when not reported.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>YouTube marks the track the uploader published as "original" (some videos have auto-dubbed tracks).</summary>
+    public bool IsOriginalAudio => FormatNote?.Contains("original", StringComparison.OrdinalIgnoreCase) == true;
+
+    public bool IsDefaultAudio => FormatNote?.Contains("default", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Per-stream HTTP headers from yt-dlp. Streams resolved through different YouTube clients can need
+    /// different headers (notably the User-Agent), so these are preferred over the video-level headers.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? HttpHeaders { get; init; }
+
+    public string? UserAgent =>
+        HttpHeaders is not null && HttpHeaders.TryGetValue("User-Agent", out var ua) ? ua : null;
+
     public bool HasVideo => IsPresent(VCodec);
     public bool HasAudio => IsPresent(ACodec);
 
@@ -45,7 +62,7 @@ public sealed record StreamFormat
         {
             var tbr = Tbr is { } t ? $" {Math.Round(t)}kbps" : "";
             if (!HasVideo)
-                return $"audio {ACodec}{tbr}".Trim();
+                return $"audio {ACodec}{tbr}{(string.IsNullOrWhiteSpace(Language) ? "" : " (" + Language + ")")}".Trim();
 
             var res = Height is { } h ? $"{h}p" : "video";
             var fps = Fps is { } f && f > 30 ? $"{Math.Round(f)}" : "";

@@ -24,8 +24,49 @@ public enum SmoothnessMode
     Motion
 }
 
+/// <summary>Where Play shows the video.</summary>
+public enum PlayerMode
+{
+    /// <summary>Inside the VaultTube window (libmpv). Falls back to the mpv window if libmpv can't start.</summary>
+    Embedded,
+
+    /// <summary>In a separate mpv window.</summary>
+    ExternalWindow
+}
+
+/// <summary>How the separate mpv window looks and behaves.</summary>
+public enum MpvWindowStyle
+{
+    /// <summary>mpv exactly as it ships.</summary>
+    Plain,
+
+    /// <summary>mpv with a few VaultTube touches: the video title on screen, larger on-screen text, a bigger cache and a sensible window size.</summary>
+    VaultTube
+}
+
 public sealed class AppSettings
 {
+    /// <summary>Embedded player or the mpv window. Embedded is the default.</summary>
+    public PlayerMode PlayerMode { get; set; } = PlayerMode.Embedded;
+
+    /// <summary>Look of the separate mpv window (also used by "Pop out").</summary>
+    public MpvWindowStyle PopOutStyle { get; set; } = MpvWindowStyle.VaultTube;
+
+    /// <summary>
+    /// mpv's hardware decoding mode for the embedded player. "auto-copy" works with any graphics setup;
+    /// try "auto-safe" for zero-copy decoding, or "no" for software decoding.
+    /// </summary>
+    public string EmbeddedHwdec { get; set; } = "auto-copy";
+
+    /// <summary>
+    /// Whether mpv flips the picture vertically when drawing into the window. True is right for most setups; set it to
+    /// false in settings.json if the embedded picture appears upside down.
+    /// </summary>
+    public bool EmbeddedFlipY { get; set; } = true;
+
+    /// <summary>Volume of the embedded player (0 to 130), remembered between runs.</summary>
+    public int EmbeddedVolume { get; set; } = 100;
+
     public CodecPreference Codec { get; set; } = CodecPreference.Auto;
 
     /// <summary>User setting: higher-than-60fps smoothing. Default is Off.</summary>
@@ -34,6 +75,33 @@ public sealed class AppSettings
     /// <summary>Optional cap on video height (e.g. 1080). Null means no cap.</summary>
     public int? MaxHeight { get; set; }
 
+    /// <summary>
+    /// Preferred audio language code (such as "en"). Null plays the track the uploader published, which is
+    /// what you want unless a video offers auto-dubbed tracks and you'd rather hear another language.
+    /// </summary>
+    public string? AudioLanguage { get; set; }
+
     public string? YtDlpPath { get; set; }
     public string? MpvPath { get; set; }
+
+    /// <summary>Last chosen download preset.</summary>
+    public DownloadPreset DownloadPreset { get; set; } = DownloadPreset.Best;
+
+    /// <summary>Where downloads go. Null means ~/Videos/VaultTube.</summary>
+    public string? DownloadFolder { get; set; }
+
+    /// <summary>Embed the thumbnail as cover art in downloaded files (needs ffmpeg). Off by default.</summary>
+    public bool EmbedThumbnail { get; set; }
+
+    /// <summary>Skip sponsor segments, self-promotion and interaction reminders using the community SponsorBlock database. Off by default (it asks sponsor.ajay.app about each video).</summary>
+    public bool SponsorBlock { get; set; }
+
+    /// <summary>Remove YouTube Shorts from search results and the subscriptions feed. Off by default.</summary>
+    public bool HideShorts { get; set; }
+
+    /// <summary>Show a desktop notification when a subscribed channel uploads (Linux, via notify-send).</summary>
+    public bool NotificationsEnabled { get; set; } = true;
+
+    /// <summary>How often subscribed channels are checked, in minutes (5 to 720).</summary>
+    public int FeedPollMinutes { get; set; } = 30;
 }

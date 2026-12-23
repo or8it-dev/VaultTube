@@ -2,19 +2,27 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using VaultTube.Core.Models;
 
 namespace VaultTube.Core.Services;
 
 public sealed class YtDlpException : Exception
 {
-    public YtDlpException(string message, Exception? inner = null) : base(message, inner) { }
+    /// <summary>The raw yt-dlp output, kept for logs. <see cref="Exception.Message"/> is the friendly version.</summary>
+    public string? Details { get; }
+
+    public YtDlpException(string message, string? details = null, Exception? inner = null)
+        : base(message, inner)
+    {
+        Details = details;
+    }
 }
 
 /// <summary>Runs yt-dlp as a child process and parses its JSON output.</summary>
-public sealed partial class YtDlpService
+public sealed class YtDlpService
 {
+    private sealed record ProcessResult(int ExitCode, string Stdout, string Stderr);
+
     private readonly string _executable;
 
     public YtDlpService(string executable)
@@ -37,6 +45,90 @@ public sealed partial class YtDlpService
         return ParseVideoInfo(json);
     }
 
+    /// <summary>Searches YouTube. Returns flat results (no stream URLs), which is fast.</summary>
+    public async Task<IReadOnlyList<SearchResult>> SearchAsync(string query, int count = 20, CancellationToken ct = default)
+    {
+        var text = (query ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim();
+        if (text.Length == 0)
+            throw new ArgumentException("Enter something to search for.");
+
+        count = Math.Clamp(count, 1, 50);
+
+        var json = await RunAsync(["-J", "--flat-playlist", "--no-warnings", "--", $"ytsearch{count}:{text}"], ct);
+        return ParseSearchResults(json);
+    }
+
+    /// <summary>
+    /// Looks up a channel (ID and name) from a handle or channel URL that
+    /// <see cref="ChannelInput.Parse"/> produced. Only the first video entry is listed, so this is quick.
+    /// </summary>
+    public async Task<ChannelInfo> GetChannelAsync(string resolveUrl, CancellationToken ct = default)
+    {
+        var json = await RunAsync(["-J", "--flat-playlist", "--playlist-items", "1", "--no-warnings", "--", resolveUrl], ct);
+        return ParseChannelInfo(json)
+               ?? throw new YtDlpException("Couldn't find a channel at that address.");
+    }
+
+    /// <summary>
+    /// Lists a channel's newest uploads through yt-dlp. Used when the public feed can't be read.
+    /// Flat listings carry no upload dates, so entries come back newest first with no date.
+    /// </summary>
+    public async Task<IReadOnlyList<FeedEntry>> GetChannelVideosAsync(string channelId, int count = 15, CancellationToken ct = default)
+    {
+        if (!YouTubeIds.IsChannelId(channelId))
+            throw new ArgumentException("Not a valid channel ID.", nameof(channelId));
+
+        count = Math.Clamp(count, 1, 50);
+        var url = "https://www.youtube.com/channel/" + channelId + "/videos";
+        var json = await RunAsync(["-J", "--flat-playlist", "--playlist-end", count.ToString(), "--no-warnings", "--", url], ct);
+        return ParseChannelVideos(json, channelId);
+    }
+
+    internal static IReadOnlyList<FeedEntry> ParseChannelVideos(string json, string channelId)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var channelName = Str(root, "channel") ?? Str(root, "uploader");
+        var list = new List<FeedEntry>();
+
+        if (!root.TryGetProperty("entries", out var entries) || entries.ValueKind != JsonValueKind.Array)
+            return list;
+
+        foreach (var e in entries.EnumerateArray())
+        {
+            if (e.ValueKind != JsonValueKind.Object) continue;
+            var id = Str(e, "id");
+            if (!YouTubeIds.IsVideoId(id)) continue;
+
+            list.Add(new FeedEntry
+            {
+                VideoId = id!,
+                Title = Str(e, "title") ?? "(untitled)",
+                ChannelId = channelId,
+                ChannelName = Str(e, "channel") ?? Str(e, "uploader") ?? channelName,
+                Published = null
+            });
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// Runs "yt-dlp -U" and returns what it printed. Package-manager installs (dnf, pip) can't
+    /// self-update; in that case the output says so and is returned as-is.
+    /// </summary>
+    public async Task<string> UpdateAsync(CancellationToken ct = default)
+    {
+        var result = await RunProcessAsync(["-U"], ct);
+
+        var lines = (result.Stdout + "\n" + result.Stderr)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .TakeLast(3);
+
+        var text = string.Join(" ", lines);
+        return text.Length == 0 ? "yt-dlp finished without any output." : text;
+    }
+
     /// <summary>Accepts a full http(s) URL or a bare 11-character YouTube video ID.</summary>
     public static string NormalizeUrl(string input)
     {
@@ -44,14 +136,20 @@ public sealed partial class YtDlpService
         if (text.Length == 0)
             throw new ArgumentException("Enter a YouTube link or video ID.");
 
-        if (VideoIdRegex().IsMatch(text))
+        if (YouTubeIds.IsVideoId(text))
             return "https://www.youtube.com/watch?v=" + text;
 
-        if (Uri.TryCreate(text, UriKind.Absolute, out var uri) &&
-            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        if (IsHttpUrl(text, out var uri))
             return uri.ToString();
 
         throw new ArgumentException("That doesn't look like a link or a video ID.");
+    }
+
+    /// <summary>True when search-box text should be opened directly instead of searched for.</summary>
+    public static bool LooksLikeUrlOrId(string input)
+    {
+        var text = (input ?? "").Trim();
+        return YouTubeIds.IsLikelyBareId(text) || IsHttpUrl(text, out _);
     }
 
     internal static VideoInfo ParseVideoInfo(string json)
@@ -79,7 +177,9 @@ public sealed partial class YtDlpService
                     Height = Int(f, "height"),
                     Fps = Dbl(f, "fps"),
                     Tbr = Dbl(f, "tbr"),
-                    FormatNote = Str(f, "format_note")
+                    FormatNote = Str(f, "format_note"),
+                    Language = Str(f, "language"),
+                    HttpHeaders = Headers(f)
                 });
             }
         }
@@ -95,6 +195,7 @@ public sealed partial class YtDlpService
             WebpageUrl = Str(root, "webpage_url") ?? "",
             Channel = Str(root, "channel") ?? Str(root, "uploader"),
             ChannelId = Str(root, "channel_id"),
+            Description = Str(root, "description"),
             DurationSeconds = Dbl(root, "duration"),
             ThumbnailUrl = Str(root, "thumbnail"),
             UserAgent = userAgent,
@@ -102,7 +203,57 @@ public sealed partial class YtDlpService
         };
     }
 
+    internal static ChannelInfo? ParseChannelInfo(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+
+        var id = Str(root, "channel_id");
+        if (!YouTubeIds.IsChannelId(id)) return null;
+
+        var name = Str(root, "channel") ?? Str(root, "uploader") ?? Str(root, "title") ?? id!;
+        return new ChannelInfo(id!, name);
+    }
+
+    internal static IReadOnlyList<SearchResult> ParseSearchResults(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var results = new List<SearchResult>();
+
+        if (!doc.RootElement.TryGetProperty("entries", out var entries) || entries.ValueKind != JsonValueKind.Array)
+            return results;
+
+        foreach (var e in entries.EnumerateArray())
+        {
+            if (e.ValueKind != JsonValueKind.Object) continue;
+
+            // Skips channels, playlists and anything else that isn't a plain video ID.
+            var id = Str(e, "id");
+            if (!YouTubeIds.IsVideoId(id)) continue;
+
+            results.Add(new SearchResult
+            {
+                Id = id!,
+                Title = Str(e, "title") ?? "(untitled)",
+                Channel = Str(e, "channel") ?? Str(e, "uploader"),
+                DurationSeconds = Dbl(e, "duration"),
+                ViewCount = Lng(e, "view_count")
+            });
+        }
+
+        return results;
+    }
+
     private async Task<string> RunAsync(IEnumerable<string> args, CancellationToken ct)
+    {
+        var result = await RunProcessAsync(args, ct);
+        if (result.ExitCode != 0)
+            throw new YtDlpException(YtDlpErrorExplainer.Explain(result.Stderr), result.Stderr);
+
+        return result.Stdout;
+    }
+
+    private async Task<ProcessResult> RunProcessAsync(IEnumerable<string> args, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(_executable)
         {
@@ -113,6 +264,7 @@ public sealed partial class YtDlpService
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
+        ToolLocator.UseBundledTools(psi);
         foreach (var arg in args)
             psi.ArgumentList.Add(arg);
 
@@ -123,7 +275,7 @@ public sealed partial class YtDlpService
         }
         catch (Win32Exception ex)
         {
-            throw new YtDlpException($"Could not start yt-dlp at '{_executable}': {ex.Message}", ex);
+            throw new YtDlpException($"Could not start yt-dlp at '{_executable}': {ex.Message}", null, ex);
         }
 
         // Read both streams concurrently so neither pipe can fill up and deadlock the process.
@@ -140,16 +292,7 @@ public sealed partial class YtDlpService
             throw;
         }
 
-        var stdout = await stdoutTask;
-        var stderr = await stderrTask;
-
-        if (process.ExitCode != 0)
-        {
-            var message = string.IsNullOrWhiteSpace(stderr) ? $"exit code {process.ExitCode}" : stderr.Trim();
-            throw new YtDlpException($"yt-dlp failed: {message}");
-        }
-
-        return stdout;
+        return new ProcessResult(process.ExitCode, await stdoutTask, await stderrTask);
     }
 
     private static void TryKill(Process process)
@@ -162,6 +305,36 @@ public sealed partial class YtDlpService
         {
             // Process already gone.
         }
+    }
+
+    private static bool IsHttpUrl(string text, out Uri uri)
+    {
+        if (Uri.TryCreate(text, UriKind.Absolute, out var parsed) &&
+            (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps))
+        {
+            uri = parsed;
+            return true;
+        }
+
+        uri = null!;
+        return false;
+    }
+
+    private static Dictionary<string, string>? Headers(JsonElement el)
+    {
+        if (el.ValueKind != JsonValueKind.Object ||
+            !el.TryGetProperty("http_headers", out var headers) ||
+            headers.ValueKind != JsonValueKind.Object)
+            return null;
+
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var property in headers.EnumerateObject())
+        {
+            if (property.Value.ValueKind == JsonValueKind.String && property.Value.GetString() is { } value)
+                result[property.Name] = value;
+        }
+
+        return result.Count == 0 ? null : result;
     }
 
     private static string? Str(JsonElement el, string name)
@@ -182,6 +355,9 @@ public sealed partial class YtDlpService
         return d is null ? null : (int)Math.Round(d.Value);
     }
 
-    [GeneratedRegex("^[A-Za-z0-9_-]{11}$")]
-    private static partial Regex VideoIdRegex();
+    private static long? Lng(JsonElement el, string name)
+    {
+        var d = Dbl(el, name);
+        return d is null ? null : (long)Math.Round(d.Value);
+    }
 }

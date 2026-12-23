@@ -7,7 +7,7 @@ namespace VaultTube.Core.Services;
 /// <summary>
 /// Stores <see cref="AppSettings"/> as JSON in the user's config folder
 /// (~/.config/VaultTube on Linux, %APPDATA%\VaultTube on Windows).
-/// Phase 1 uses a plain file; this moves to SQLite later.
+/// Plain JSON for now; this may move to SQLite later.
 /// </summary>
 public sealed class SettingsService
 {
@@ -21,10 +21,7 @@ public sealed class SettingsService
 
     public SettingsService(string? path = null)
     {
-        _path = path ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "VaultTube",
-            "settings.json");
+        _path = path ?? Path.Combine(AppPaths.ConfigDir, "settings.json");
     }
 
     public string FilePath => _path;
