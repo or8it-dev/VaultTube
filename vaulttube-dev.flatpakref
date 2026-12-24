@@ -1,0 +1,8 @@
+[Flatpak Ref]
+Name=io.github.voiddev3d.VaultTube
+Branch=dev
+Title=VaultTube (dev)
+IsRuntime=false
+Url=https://void-dev3d.github.io/VaultTube/
+SuggestRemoteName=vaulttube
+RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
