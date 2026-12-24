@@ -12,6 +12,9 @@ APPDIR="$WORK/AppDir"
 mkdir -p "$APPDIR/usr/lib/vaulttube" "$APPDIR/usr/lib" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
 cp -a "$PUBLISH"/. "$APPDIR/usr/lib/vaulttube/"
 chmod 755 "$APPDIR/usr/lib/vaulttube/VaultTube"
+# Optional .NET tracing helper: it needs liblttng-ust, which isn't installed anywhere by default, and linuxdeploy
+# would stop on it. Nothing in VaultTube uses it.
+rm -f "$APPDIR/usr/lib/vaulttube/libcoreclrtraceptprovider.so"
 cp "$HERE/vaulttube.png" "$APPDIR/vaulttube.png"
 cp "$HERE/vaulttube.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/vaulttube.png"
 cp "$HERE/vaulttube.desktop" "$APPDIR/vaulttube.desktop"
