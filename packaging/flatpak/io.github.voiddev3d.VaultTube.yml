@@ -91,7 +91,9 @@ modules:
       - -Dmanpage-build=disabled
       - -Dvulkan=disabled
       - -Dshaderc=disabled
-      - -Dx11=enabled
+      # No X11 video output: libXpresent is not in the runtime. The embedded player draws through the app itself;
+      # only the "Pop out" mpv window then needs a Wayland session.
+      - -Dx11=disabled
       - -Dwayland=enabled
       - -Dvaapi=enabled
       - -Dpulse=enabled
