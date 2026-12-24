@@ -137,7 +137,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: packaging/flatpak/.flatpak-builder
-          key: flatpak-${{ hashFiles('packaging/flatpak/io.github.voiddev3d.VaultTube.yml') }}
+          key: flatpak-${{ hashFiles('packaging/flatpak/io.github.or8it-dev.VaultTube.yml') }}
           restore-keys: flatpak-
       - name: Build
         run: |
@@ -146,11 +146,11 @@ jobs:
           bash packaging/flatpak/prepare.sh "$VERSION" publish/linux-x64
           cd packaging/flatpak
           flatpak-builder --force-clean --user --disable-rofiles-fuse --default-branch="$BRANCH" \
-            --repo=../../pages build io.github.voiddev3d.VaultTube.yml
+            --repo=../../pages build io.github.or8it-dev.VaultTube.yml
           cd ../..
           flatpak build-update-repo --generate-static-deltas --prune pages
           mkdir -p artifacts
-          flatpak build-bundle pages "artifacts/VaultTube-${VERSION}-x86_64.flatpak" io.github.voiddev3d.VaultTube "$BRANCH"
+          flatpak build-bundle pages "artifacts/VaultTube-${VERSION}-x86_64.flatpak" io.github.or8it-dev.VaultTube "$BRANCH"
           cp packaging/flatpak/vaulttube.flatpakref packaging/flatpak/vaulttube-dev.flatpakref packaging/flatpak/vaulttube.flatpakrepo pages/
       - uses: actions/upload-artifact@v4
         with: { name: flatpak-package, path: artifacts/* }
