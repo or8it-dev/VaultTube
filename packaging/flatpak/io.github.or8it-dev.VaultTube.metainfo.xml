@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.voiddev3d.VaultTube</id>
+  <id>io.github.or8it-dev.VaultTube</id>
   <name>VaultTube</name>
   <summary>A private YouTube desktop client</summary>
   <metadata_license>CC0-1.0</metadata_license>
@@ -8,7 +8,7 @@
   <description>
     <p>VaultTube plays YouTube in an embedded mpv player with 4K and 60fps, downloads videos with yt-dlp, follows channels and shows desktop notifications for new uploads.</p>
   </description>
-  <launchable type="desktop-id">io.github.voiddev3d.VaultTube.desktop</launchable>
+  <launchable type="desktop-id">io.github.or8it-dev.VaultTube.desktop</launchable>
   <url type="homepage">https://github.com/void-dev3d/VaultTube</url>
   <content_rating type="oars-1.1" />
   <releases>

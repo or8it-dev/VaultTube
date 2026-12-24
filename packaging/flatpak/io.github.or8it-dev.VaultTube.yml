@@ -1,6 +1,6 @@
 # Flatpak manifest. The app itself is the prebuilt self-contained publish folder (copied to ./app by the release
 # workflow); the modules before it build the libmpv that the embedded player needs.
-app-id: io.github.voiddev3d.VaultTube
+app-id: io.github.or8it-dev.VaultTube
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
 sdk: org.freedesktop.Sdk
@@ -111,18 +111,18 @@ modules:
       - chmod 755 /app/lib/vaulttube/VaultTube
       - install -d /app/bin
       - ln -s ../lib/vaulttube/VaultTube /app/bin/vaulttube
-      - install -Dm644 io.github.voiddev3d.VaultTube.desktop /app/share/applications/io.github.voiddev3d.VaultTube.desktop
-      - install -Dm644 io.github.voiddev3d.VaultTube.metainfo.xml /app/share/metainfo/io.github.voiddev3d.VaultTube.metainfo.xml
-      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/io.github.voiddev3d.VaultTube.png
-      - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/io.github.voiddev3d.VaultTube.svg
+      - install -Dm644 io.github.or8it-dev.VaultTube.desktop /app/share/applications/io.github.or8it-dev.VaultTube.desktop
+      - install -Dm644 io.github.or8it-dev.VaultTube.metainfo.xml /app/share/metainfo/io.github.or8it-dev.VaultTube.metainfo.xml
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/io.github.or8it-dev.VaultTube.png
+      - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/io.github.or8it-dev.VaultTube.svg
     sources:
       - type: dir
         path: app
         dest: app
       - type: file
-        path: io.github.voiddev3d.VaultTube.desktop
+        path: io.github.or8it-dev.VaultTube.desktop
       - type: file
-        path: io.github.voiddev3d.VaultTube.metainfo.xml
+        path: io.github.or8it-dev.VaultTube.metainfo.xml
       - type: file
         path: icon.png
       - type: file
