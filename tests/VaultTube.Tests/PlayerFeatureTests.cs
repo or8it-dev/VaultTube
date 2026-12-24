@@ -412,14 +412,14 @@ public class UpdateTests
 
     private const string ReleaseJson = @"{""tag_name"":""v0.17.0"",""draft"":false,""prerelease"":false,""body"":""notes"",
       ""assets"":[
-        {""name"":""vaulttube_0.17.0_amd64.deb"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/vaulttube_0.17.0_amd64.deb"",""size"":10},
-        {""name"":""vaulttube-0.17.0-1.x86_64.rpm"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/vaulttube-0.17.0-1.x86_64.rpm"",""size"":10},
-        {""name"":""VaultTube-0.17.0-x86_64.AppImage"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/a"",""size"":10},
-        {""name"":""VaultTube-0.17.0-win-x64-setup.exe"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/b"",""size"":10},
-        {""name"":""VaultTube-0.17.0-win-x64-portable.exe"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/c"",""size"":10},
+        {""name"":""vaulttube_0.17.0_amd64.deb"",""browser_download_url"":""https://github.com/or8it-dev/VaultTube/releases/download/v0.17.0/vaulttube_0.17.0_amd64.deb"",""size"":10},
+        {""name"":""vaulttube-0.17.0-1.x86_64.rpm"",""browser_download_url"":""https://github.com/or8it-dev/VaultTube/releases/download/v0.17.0/vaulttube-0.17.0-1.x86_64.rpm"",""size"":10},
+        {""name"":""VaultTube-0.17.0-x86_64.AppImage"",""browser_download_url"":""https://github.com/or8it-dev/VaultTube/releases/download/v0.17.0/a"",""size"":10},
+        {""name"":""VaultTube-0.17.0-win-x64-setup.exe"",""browser_download_url"":""https://github.com/or8it-dev/VaultTube/releases/download/v0.17.0/b"",""size"":10},
+        {""name"":""VaultTube-0.17.0-win-x64-portable.exe"",""browser_download_url"":""https://github.com/or8it-dev/VaultTube/releases/download/v0.17.0/c"",""size"":10},
         {""name"":""evil.exe"",""browser_download_url"":""https://evil.example.com/evil.exe"",""size"":10},
         {""name"":""../x.deb"",""browser_download_url"":""https://github.com/x"",""size"":10},
-        {""name"":""SHA256SUMS"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/SHA256SUMS"",""size"":10}]}";
+        {""name"":""SHA256SUMS"",""browser_download_url"":""https://github.com/or8it-dev/VaultTube/releases/download/v0.17.0/SHA256SUMS"",""size"":10}]}";
 
     [Fact]
     public void ReleaseIsParsedAndUntrustedAssetsDropped()
@@ -495,7 +495,7 @@ public class UpdateTests
     }
 
     private const string DevJson = @"{""tag_name"":""dev"",""prerelease"":true,""draft"":false,""body"":""version: 0.17.0.123\ncommit: abc"",
-      ""assets"":[{""name"":""vaulttube_0.17.0.123_amd64.deb"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/dev/vaulttube_0.17.0.123_amd64.deb"",""size"":10}]}";
+      ""assets"":[{""name"":""vaulttube_0.17.0.123_amd64.deb"",""browser_download_url"":""https://github.com/or8it-dev/VaultTube/releases/download/dev/vaulttube_0.17.0.123_amd64.deb"",""size"":10}]}";
 
     [Fact]
     public void DevReleaseVersionComesFromItsText()

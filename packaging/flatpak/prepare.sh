@@ -3,7 +3,7 @@
 set -euo pipefail
 VERSION="$1"; PUBLISH="$(realpath "$2")"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ID=io.github.or8it-dev.VaultTube
+ID=io.github.or8it_dev.VaultTube
 rm -rf "$HERE/app"; mkdir -p "$HERE/app"
 cp -a "$PUBLISH"/. "$HERE/app/"
 sed "s/^Icon=.*/Icon=$ID/; s/^Exec=.*/Exec=vaulttube %U/" "$HERE/../linux/vaulttube.desktop" > "$HERE/$ID.desktop"

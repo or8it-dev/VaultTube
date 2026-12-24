@@ -1,5 +1,5 @@
 [Flatpak Ref]
-Name=io.github.or8it-dev.VaultTube
+Name=io.github.or8it_dev.VaultTube
 Branch=dev
 Title=VaultTube (dev)
 IsRuntime=false

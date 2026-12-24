@@ -9,7 +9,7 @@ Version:        %{vt_version}
 Release:        1
 Summary:        Private YouTube desktop client
 License:        Proprietary
-URL:            https://github.com/void-dev3d/VaultTube
+URL:            https://github.com/or8it-dev/VaultTube
 BuildArch:      x86_64
 Requires:       mpv-libs, mpv, openssl-libs, zlib
 Recommends:     libnotify, polkit
@@ -37,5 +37,5 @@ install -m 644 %{vt_dir}/vaulttube.svg %{buildroot}/usr/share/icons/hicolor/scal
 /usr/share/icons/hicolor/scalable/apps/vaulttube.svg
 
 %changelog
-* Wed Dec 23 2026 void <noreply@users.noreply.github.com> - %{version}-1
+* Wed Dec 23 2026 or8it-dev <noreply@users.noreply.github.com> - %{version}-1
 - Automated build

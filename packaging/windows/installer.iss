@@ -6,7 +6,7 @@
 AppId={{B6D1A0C2-5E8F-4B3A-9A71-3C2F0D6E4A11}
 AppName=VaultTube
 AppVersion={#AppVersion}
-AppPublisher=void
+AppPublisher=or8it-dev
 DefaultDirName={autopf}\VaultTube
 DefaultGroupName=VaultTube
 DisableProgramGroupPage=yes

@@ -3,7 +3,7 @@
 A private, custom YouTube desktop client written in C# with Avalonia. It uses yt-dlp to find and resolve
 videos and mpv to play them (4K, up to 60fps).
 
-Status: **v0.18.6**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
+Status: **v0.18.8**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
 pick a quality, and play it in mpv. Download videos, subscribe to channels without signing in, see a feed
 of new uploads, and get desktop notifications.
 
@@ -53,8 +53,8 @@ dotnet test
 - **Settings > Updates > Update from** chooses the channel: *Production* (tagged releases) or *Development* (the `dev` build).
   Tick *Install updates automatically* to have the start-up check install what it finds (Linux packages still ask for your password).
 - Moving from a dev build back to Production: the app only offers a release that is newer than your build, so you get the next tagged release.
-- **Flatpak** has a branch per channel: stable `flatpak install --user https://void-dev3d.github.io/VaultTube/vaulttube.flatpakref`,
-  dev `https://void-dev3d.github.io/VaultTube/vaulttube-dev.flatpakref`.
+- **Flatpak** has a branch per channel: stable `flatpak install --user https://or8it-dev.github.io/VaultTube/vaulttube.flatpakref`,
+  dev `https://or8it-dev.github.io/VaultTube/vaulttube-dev.flatpakref`.
 
 ### Channel pages, packages and updates (v0.17.0)
 
@@ -70,9 +70,9 @@ dotnet test
   AppImage and the portable .exe by replacing themselves. Downloads are checked against `SHA256SUMS`.
 - **Flatpak updates** come from the repository the workflow publishes on GitHub Pages (branch `gh-pages`; enable Pages for that
   branch once). Add it once with
-  `flatpak install --user https://void-dev3d.github.io/VaultTube/vaulttube.flatpakref`, then `flatpak update` (or your
+  `flatpak install --user https://or8it-dev.github.io/VaultTube/vaulttube.flatpakref`, then `flatpak update` (or your
   software center) picks up every release. The repository is unsigned.
-- The release repository defaults to `void-dev3d/VaultTube` and can be changed in Settings > Updates. The repository (or at least its
+- The release repository defaults to `or8it-dev/VaultTube` and can be changed in Settings > Updates. The repository (or at least its
   releases) must be **public**, otherwise the app and Flatpak can't download anything without signing in.
 
 ### Chapters, load more and more (v0.16.0)

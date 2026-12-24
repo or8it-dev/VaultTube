@@ -34,8 +34,8 @@ public sealed record UpdateCommand(string Program, IReadOnlyList<string> Argumen
 
 public static class AppInfo
 {
-    public const string DefaultRepository = "void-dev3d/VaultTube";
-    public const string FlatpakId = "io.github.voiddev3d.VaultTube";
+    public const string DefaultRepository = "or8it-dev/VaultTube";
+    public const string FlatpakId = "io.github.or8it_dev.VaultTube";
 
     /// <summary>The running version, such as 0.16.0 (set in Directory.Build.props).</summary>
     public static Version CurrentVersion => Normalize(typeof(AppInfo).Assembly.GetName().Version ?? new Version(0, 0, 0, 0));

@@ -106,7 +106,7 @@ public sealed class AppSettings
     public string UpdateChannel { get; set; } = "stable";
 
     /// <summary>GitHub repository (owner/name) whose releases are checked for updates.</summary>
-    public string UpdateRepository { get; set; } = "void-dev3d/VaultTube";
+    public string UpdateRepository { get; set; } = "or8it-dev/VaultTube";
 
     /// <summary>Remove YouTube Shorts from search results and the subscriptions feed. Off by default.</summary>
     public bool HideShorts { get; set; }

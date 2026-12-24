@@ -24,10 +24,10 @@ Section: video
 Priority: optional
 Architecture: amd64
 Installed-Size: $SIZE_KB
-Maintainer: void <noreply@users.noreply.github.com>
+Maintainer: or8it-dev <noreply@users.noreply.github.com>
 Depends: libc6, libssl3 | libssl1.1 | libssl3t64, libmpv2 | libmpv1 | libmpv2t64, mpv, zlib1g
 Recommends: pkexec | policykit-1, libnotify-bin
-Homepage: https://github.com/void-dev3d/VaultTube
+Homepage: https://github.com/or8it-dev/VaultTube
 Description: Private YouTube desktop client
  VaultTube plays YouTube in an embedded mpv player (4K, 60fps), downloads
  videos with yt-dlp, follows channels and sends desktop notifications.
