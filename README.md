@@ -3,7 +3,7 @@
 A private, custom YouTube desktop client written in C# with Avalonia. It uses yt-dlp to find and resolve
 videos and mpv to play them (4K, up to 60fps).
 
-Status: **v0.18.4**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
+Status: **v0.18.5**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
 pick a quality, and play it in mpv. Download videos, subscribe to channels without signing in, see a feed
 of new uploads, and get desktop notifications.
 

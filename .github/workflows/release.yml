@@ -133,6 +133,12 @@ jobs:
         uses: actions/checkout@v4
         continue-on-error: true
         with: { ref: gh-pages, path: pages }
+      - name: Cache the Flatpak build (libmpv and ffmpeg only rebuild when the manifest changes)
+        uses: actions/cache@v4
+        with:
+          path: packaging/flatpak/.flatpak-builder
+          key: flatpak-${{ hashFiles('packaging/flatpak/io.github.voiddev3d.VaultTube.yml') }}
+          restore-keys: flatpak-
       - name: Build
         run: |
           mkdir -p pages

@@ -30,7 +30,7 @@ modules:
 
   - name: dav1d
     buildsystem: meson
-    config-opts: [-Denable_tools=false, -Denable_tests=false]
+    config-opts: [--libdir=lib, -Denable_tools=false, -Denable_tests=false]
     sources:
       - type: git
         url: https://code.videolan.org/videolan/dav1d.git
@@ -42,6 +42,8 @@ modules:
       - --disable-static
       - --disable-doc
       - --disable-programs
+      - --disable-encoders
+      - --disable-muxers
       - --disable-debug
       - --enable-gnutls
       - --enable-libdav1d
@@ -63,6 +65,7 @@ modules:
   - name: libplacebo
     buildsystem: meson
     config-opts:
+      - --libdir=lib
       - -Dvulkan=disabled
       - -Dshaderc=disabled
       - -Dglslang=disabled
@@ -79,6 +82,7 @@ modules:
   - name: mpv
     buildsystem: meson
     config-opts:
+      - --libdir=lib
       - -Dlibmpv=true
       - -Dcplayer=true
       - -Dtests=false
