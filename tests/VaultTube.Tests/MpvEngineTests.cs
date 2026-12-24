@@ -137,6 +137,9 @@ public class MpvEngineTests
         var result = engine.LoadAsync(new MpvLoad("/definitely/not/here.mkv", [])).WaitAsync(TimeSpan.FromSeconds(20)).GetAwaiter().GetResult();
 
         Assert.Equal(PlaybackOutcome.LoadFailed, result.Outcome);
+        // mpv's log messages travel on their own queue, so the last ones can land just after the "load failed" event.
+        for (var i = 0; i < 40 && engine.RecentLog.Count == 0; i++) Thread.Sleep(50);
+
         lock (lines) Assert.True(lines.Count > 0);
         Assert.True(engine.RecentLog.Count > 0);
     }

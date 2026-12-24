@@ -122,8 +122,12 @@ public sealed class MpvPlayerService
         var reader = onProgress is null
             ? Task.CompletedTask
             : Task.WhenAll(
-                Task.Run(() => ReadProgress(process.StandardOutput, onProgress)),
-                Task.Run(() => ReadProgress(process.StandardError, onProgress)));
+                // Blocking reads get their own threads: on a busy machine the shared thread pool can start them late,
+                // and then output that arrived seconds apart is read back to back and wrongly throttled.
+                Task.Factory.StartNew(() => ReadProgress(process.StandardOutput, onProgress), CancellationToken.None,
+                    TaskCreationOptions.LongRunning, TaskScheduler.Default),
+                Task.Factory.StartNew(() => ReadProgress(process.StandardError, onProgress), CancellationToken.None,
+                    TaskCreationOptions.LongRunning, TaskScheduler.Default));
 
         try
         {
