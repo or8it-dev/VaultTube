@@ -180,7 +180,8 @@ public class HistoryTests
                 "printf 'VTPOS 20 100\\r'\n" +
                 "printf 'VTPOS 21 100\\r'\n" +      // throttled away
                 "echo 'some other message' 1>&2\n" +
-                "sleep 2.3\n" +
+                "sleep 3.5\n" +   // well past the 2 s throttle, even on a slow CI machine
+                
                 "printf 'VTPOS 44.5 100\\r'\n" +
                 "exit 0\n");
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
