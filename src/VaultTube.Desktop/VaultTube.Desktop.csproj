@@ -5,6 +5,9 @@
     <AssemblyName>VaultTube</AssemblyName>
     <RootNamespace>VaultTube.Desktop</RootNamespace>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <!-- No ICU dependency: the packages run on systems without libicu (Flatpak, AppImage, minimal installs). -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <!-- Assigning an [ObservableProperty] backing field in a constructor is intentional (it skips the change handler). -->
     <NoWarn>$(NoWarn);MVVMTK0034</NoWarn>
   </PropertyGroup>
@@ -27,7 +30,7 @@
 
   <ItemGroup>
     <!-- Copy the optional bundled tools folder (yt-dlp, mpv) next to the built app. -->
-    <None Include="tools\**" CopyToOutputDirectory="PreserveNewest" LinkBase="tools" />
+    <None Include="tools\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="tools" />
   </ItemGroup>
 
 </Project>

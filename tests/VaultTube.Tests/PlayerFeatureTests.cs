@@ -325,3 +325,224 @@ public class TweenTests
         Assert.Equal(1, t.Target);
     }
 }
+
+public class V016CoreTests
+{
+    [Fact]
+    public void ChaptersAreParsedAndLookedUp()
+    {
+        var json = @"{""id"":""abcdefghijk"",""title"":""t"",""webpage_url"":""u"",""chapters"":[
+          {""start_time"":0,""end_time"":60,""title"":""Intro""},
+          {""start_time"":60,""end_time"":300,""title"":""  ""},
+          {""start_time"":300,""end_time"":200,""title"":""bad""},
+          ""junk""]}";
+        var info = YtDlpService.ParseVideoInfo(json);
+        Assert.Equal(2, info.Chapters.Count);
+        Assert.Equal("Intro", info.Chapters[0].Title);
+        Assert.Equal("Chapter 2", info.Chapters[1].Title);
+        Assert.Equal("Intro", VaultTube.Core.Models.VideoChapter.At(info.Chapters, 30)!.Title);
+        Assert.Equal("Chapter 2", VaultTube.Core.Models.VideoChapter.At(info.Chapters, 60)!.Title);
+        Assert.Null(VaultTube.Core.Models.VideoChapter.At(info.Chapters, 999));
+        Assert.Empty(YtDlpService.ParseVideoInfo("{\"id\":\"abcdefghijk\"}").Chapters);
+    }
+
+    [Fact]
+    public void FilenameTemplatesAreWhitelisted()
+    {
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate(null));
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate("  "));
+        Assert.Equal("%(title)s [%(id)s].%(ext)s", DownloadArguments.SafeTemplate("%(title)s [%(id)s]"));
+        Assert.Equal("%(channel)s - %(title.80B)s.%(ext)s", DownloadArguments.SafeTemplate("%(channel)s - %(title.80B)s.%(ext)s"));
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate("../%(title)s"));
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate("a/%(title)s"));
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate("%(title)s;rm"));
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate("%(filepath)s"));
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate("%(title)s..x"));
+        Assert.Equal(DownloadArguments.OutputTemplate, DownloadArguments.SafeTemplate(new string('a', 300)));
+
+        var args = DownloadArguments.Build("https://youtu.be/abcdefghijk",
+            new VaultTube.Core.Models.DownloadOptions("/tmp", FilenameTemplate: "%(title)s"));
+        var o = args.ToList().IndexOf("-o");
+        Assert.Equal("%(title)s.%(ext)s", args[o + 1]);
+    }
+
+    [Fact]
+    public void SponsorCategoriesAreCleaned()
+    {
+        Assert.Equal(SponsorBlockService.DefaultCategories, SponsorBlockService.CleanCategories(null));
+        Assert.Equal(SponsorBlockService.DefaultCategories, SponsorBlockService.CleanCategories(new[] { "bogus" }));
+        Assert.Equal(new[] { "sponsor", "outro" }, SponsorBlockService.CleanCategories(new[] { "outro", "x", "sponsor", "sponsor" }).ToArray());
+    }
+}
+
+public class ChannelPageTests
+{
+    private const string Json = @"{""channel"":""Cool Chan - Videos"",""description"":""About me"",""channel_follower_count"":1234,
+      ""entries"":[{""id"":""abcdefghijk"",""title"":""One"",""duration"":100,""view_count"":5},
+                   {""id"":""short"",""title"":""bad id""},
+                   {""id"":""bbbbbbbbbbb"",""title"":""Two"",""channel"":""Guest"",""channel_id"":""UCaaaaaaaaaaaaaaaaaaaaaa""}]}";
+
+    [Fact]
+    public void ChannelPageIsParsed()
+    {
+        var page = YtDlpService.ParseChannelPage(Json, "UCbbbbbbbbbbbbbbbbbbbbbb");
+        Assert.Equal("Cool Chan", page.Name);
+        Assert.Equal("About me", page.Description);
+        Assert.Equal(1234L, page.FollowerCount);
+        Assert.Equal(2, page.Videos.Count);
+        Assert.Equal("UCbbbbbbbbbbbbbbbbbbbbbb", page.Videos[0].ChannelId);
+        Assert.Equal("Cool Chan", page.Videos[0].Channel);
+        Assert.Equal("Guest", page.Videos[1].Channel);
+    }
+
+    [Fact]
+    public void SearchResultsCarryAValidChannelIdOnly()
+    {
+        var json = @"{""entries"":[{""id"":""abcdefghijk"",""title"":""a"",""channel_id"":""UCaaaaaaaaaaaaaaaaaaaaaa""},
+                                  {""id"":""bbbbbbbbbbb"",""title"":""b"",""channel_id"":""nope""}]}";
+        var r = YtDlpService.ParseSearchResults(json);
+        Assert.Equal("UCaaaaaaaaaaaaaaaaaaaaaa", r[0].ChannelId);
+        Assert.Null(r[1].ChannelId);
+    }
+}
+
+public class UpdateTests
+{
+    private static readonly UpdateChecker Checker = new(new HttpClient());
+
+    private const string ReleaseJson = @"{""tag_name"":""v0.17.0"",""draft"":false,""prerelease"":false,""body"":""notes"",
+      ""assets"":[
+        {""name"":""vaulttube_0.17.0_amd64.deb"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/vaulttube_0.17.0_amd64.deb"",""size"":10},
+        {""name"":""vaulttube-0.17.0-1.x86_64.rpm"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/vaulttube-0.17.0-1.x86_64.rpm"",""size"":10},
+        {""name"":""VaultTube-0.17.0-x86_64.AppImage"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/a"",""size"":10},
+        {""name"":""VaultTube-0.17.0-win-x64-setup.exe"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/b"",""size"":10},
+        {""name"":""VaultTube-0.17.0-win-x64-portable.exe"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/c"",""size"":10},
+        {""name"":""evil.exe"",""browser_download_url"":""https://evil.example.com/evil.exe"",""size"":10},
+        {""name"":""../x.deb"",""browser_download_url"":""https://github.com/x"",""size"":10},
+        {""name"":""SHA256SUMS"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/v0.17.0/SHA256SUMS"",""size"":10}]}";
+
+    [Fact]
+    public void ReleaseIsParsedAndUntrustedAssetsDropped()
+    {
+        var r = Checker.ParseRelease(ReleaseJson)!;
+        Assert.Equal(new Version(0, 17, 0, 0), r.Version);
+        Assert.Equal(6, r.Assets.Count);
+        Assert.Null(Checker.ParseRelease(ReleaseJson.Replace("\"prerelease\":false", "\"prerelease\":true")));
+        Assert.Null(Checker.ParseRelease(ReleaseJson.Replace("v0.17.0\"", "nightly\"")));
+    }
+
+    [Fact]
+    public void AssetMatchesTheInstallKind()
+    {
+        var r = Checker.ParseRelease(ReleaseJson)!;
+        Assert.EndsWith(".deb", UpdateChecker.PickAsset(r.Assets, InstallKind.Deb, r.Version)!.Name);
+        Assert.EndsWith(".rpm", UpdateChecker.PickAsset(r.Assets, InstallKind.Rpm, r.Version)!.Name);
+        Assert.EndsWith(".AppImage", UpdateChecker.PickAsset(r.Assets, InstallKind.AppImage, r.Version)!.Name);
+        Assert.EndsWith("setup.exe", UpdateChecker.PickAsset(r.Assets, InstallKind.WindowsInstaller, r.Version)!.Name);
+        Assert.EndsWith("portable.exe", UpdateChecker.PickAsset(r.Assets, InstallKind.WindowsPortable, r.Version)!.Name);
+        Assert.Null(UpdateChecker.PickAsset(r.Assets, InstallKind.Flatpak, r.Version));
+        Assert.Null(UpdateChecker.PickAsset(r.Assets, InstallKind.Unknown, r.Version));
+    }
+
+    [Fact]
+    public void VersionsAndDownloadHostsAreChecked()
+    {
+        Assert.True(UpdateChecker.TryParseVersion("v1.2.3-beta", out var v));
+        Assert.Equal(new Version(1, 2, 3, 0), v);
+        Assert.True(UpdateChecker.TryParseVersion("0.17", out var w));
+        Assert.Equal(new Version(0, 17, 0, 0), w);
+        Assert.False(UpdateChecker.TryParseVersion("latest", out _));
+        Assert.True(UpdateChecker.IsTrustedDownload("https://objects.githubusercontent.com/x"));
+        Assert.False(UpdateChecker.IsTrustedDownload("http://github.com/x"));
+        Assert.False(UpdateChecker.IsTrustedDownload("https://github.com.evil.com/x"));
+        Assert.False(UpdateChecker.IsSafeFileName("a/b.deb"));
+        Assert.False(UpdateChecker.IsSafeFileName("-rf"));
+        Assert.Throws<ArgumentException>(() => new UpdateChecker(new HttpClient(), "bad repo;x"));
+    }
+
+    [Fact]
+    public void ChecksumsAreFound()
+    {
+        var hash = new string('a', 64);
+        var text = hash + "  VaultTube-1.AppImage\n" + new string('b', 64) + " *other.deb\n";
+        Assert.Equal(hash, UpdateChecker.FindChecksum(text, "VaultTube-1.AppImage"));
+        Assert.Equal(new string('b', 64), UpdateChecker.FindChecksum(text, "other.deb"));
+        Assert.Null(UpdateChecker.FindChecksum(text, "missing"));
+    }
+
+    [Fact]
+    public void InstallKindIsDetected()
+    {
+        Func<string, string?> noEnv = _ => null;
+        Assert.Equal(InstallKind.WindowsInstaller, InstallDetector.Detect(true, @"C:\app", p => p.EndsWith("unins000.exe"), noEnv));
+        Assert.Equal(InstallKind.WindowsPortable, InstallDetector.Detect(true, @"C:\app", _ => false, noEnv));
+        Assert.Equal(InstallKind.Flatpak, InstallDetector.Detect(false, "/app/lib", p => p == "/.flatpak-info", noEnv));
+        Assert.Equal(InstallKind.AppImage, InstallDetector.Detect(false, "/tmp/x", _ => false, k => k == "APPIMAGE" ? "/h/a.AppImage" : null));
+        Assert.Equal(InstallKind.Deb, InstallDetector.Detect(false, "/usr/lib/vaulttube", p => p == "/usr/lib/vaulttube/.package-deb", noEnv));
+        Assert.Equal(InstallKind.Rpm, InstallDetector.Detect(false, "/usr/lib/vaulttube", p => p == "/usr/bin/rpm", noEnv));
+        Assert.Equal(InstallKind.Unknown, InstallDetector.Detect(false, "/home/me/build", _ => false, noEnv));
+    }
+
+    [Fact]
+    public void InstallCommandsAreBuilt()
+    {
+        Assert.Equal("pkexec", UpdateInstaller.CommandFor(InstallKind.Deb, "/t/a.deb", false)!.Program);
+        Assert.Equal("dnf", UpdateInstaller.CommandFor(InstallKind.Rpm, "/t/a.rpm", true)!.Arguments[0]);
+        Assert.Equal("rpm", UpdateInstaller.CommandFor(InstallKind.Rpm, "/t/a.rpm", false)!.Arguments[0]);
+        Assert.Contains("/SILENT", UpdateInstaller.CommandFor(InstallKind.WindowsInstaller, "s.exe", false)!.Arguments);
+        Assert.Null(UpdateInstaller.CommandFor(InstallKind.AppImage, "x", false));
+        Assert.Null(UpdateInstaller.CommandFor(InstallKind.Flatpak, "x", false));
+    }
+
+    private const string DevJson = @"{""tag_name"":""dev"",""prerelease"":true,""draft"":false,""body"":""version: 0.17.0.123\ncommit: abc"",
+      ""assets"":[{""name"":""vaulttube_0.17.0.123_amd64.deb"",""browser_download_url"":""https://github.com/void-dev3d/VaultTube/releases/download/dev/vaulttube_0.17.0.123_amd64.deb"",""size"":10}]}";
+
+    [Fact]
+    public void DevReleaseVersionComesFromItsText()
+    {
+        var r = Checker.ParseDevRelease(DevJson)!;
+        Assert.Equal(new Version(0, 17, 0, 123), r.Version);
+        Assert.Single(r.Assets);
+        Assert.Null(Checker.ParseDevRelease(DevJson.Replace("version: ", "nothing: ")));
+        Assert.Null(Checker.ParseRelease(DevJson)); // a prerelease is never a stable update
+    }
+
+    [Fact]
+    public async Task DevChannelComparesBuildNumbers()
+    {
+        var checker = new UpdateChecker(new HttpClient(new Stub(DevJson)));
+        Assert.NotNull(await checker.CheckAsync(new Version(0, 17, 0), InstallKind.Deb, UpdateChannel.Dev));        // release -> newer dev build
+        Assert.NotNull(await checker.CheckAsync(new Version(0, 17, 0, 100), InstallKind.Deb, UpdateChannel.Dev));
+        Assert.Null(await checker.CheckAsync(new Version(0, 17, 0, 123), InstallKind.Deb, UpdateChannel.Dev));
+        Assert.Null(await checker.CheckAsync(new Version(0, 17, 1, 0), InstallKind.Deb, UpdateChannel.Dev));        // a newer release beats an older dev build
+    }
+
+    [Fact]
+    public void VersionsAreFormattedAndChannelsParsed()
+    {
+        Assert.Equal("0.17.0", AppInfo.Format(new Version(0, 17, 0, 0)));
+        Assert.Equal("0.17.0 dev build 123", AppInfo.Format(new Version(0, 17, 0, 123)));
+        Assert.Equal(UpdateChannel.Dev, AppInfo.ParseChannel("DEV"));
+        Assert.Equal(UpdateChannel.Stable, AppInfo.ParseChannel(null));
+        Assert.Equal(UpdateChannel.Stable, AppInfo.ParseChannel("nightly"));
+        Assert.True(new Version(0, 17, 0, 5) > new Version(0, 17, 0, 0));
+    }
+
+    [Fact]
+    public async Task OfferOnlyWhenNewer()
+    {
+        var checker = new UpdateChecker(new HttpClient(new Stub(ReleaseJson)));
+        Assert.NotNull(await checker.CheckAsync(new Version(0, 16, 0), InstallKind.Deb));
+        Assert.Null(await checker.CheckAsync(new Version(0, 17, 0), InstallKind.Deb));
+        var none = new UpdateChecker(new HttpClient(new Stub(null)));
+        Assert.Null(await none.CheckAsync(new Version(0, 1, 0), InstallKind.Deb));
+    }
+
+    private sealed class Stub(string? body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(body is null
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)
+                : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) });
+    }
+}

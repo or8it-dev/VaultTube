@@ -1,7 +1,9 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using VaultTube.Core.Models;
 using VaultTube.Core.Mpv;
 using VaultTube.Core.Services;
 
@@ -59,6 +61,22 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     public double BufferingOpacity => IsBuffering ? 1 : 0;
     public double PausedOpacity => IsPaused ? 0.8 : 0;
     public double StatsOpacity => ShowStats ? 1 : 0;
+
+    // ---- chapters
+    private IReadOnlyList<VideoChapter> _chapters = [];
+    public ObservableCollection<ChapterItem> Chapters { get; } = new();
+    public bool HasChapters => Chapters.Count > 0;
+    [ObservableProperty] private string _chapterText = "";
+
+    public void SetChapters(IReadOnlyList<VideoChapter> chapters)
+    {
+        _chapters = chapters;
+        Chapters.Clear();
+        foreach (var chapter in chapters)
+            Chapters.Add(new ChapterItem(chapter, seconds => Engine?.SeekTo(seconds)));
+        ChapterText = "";
+        OnPropertyChanged(nameof(HasChapters));
+    }
 
     // ---- smooth seek bar: the player reports its position a few times a second; the thumb glides between reports
     private double _authPosition;
@@ -320,6 +338,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             IsBuffering = state.Buffering;
             if (state.DurationSeconds is > 0) SeekMax = state.DurationSeconds.Value;
             NoteAuthoritativePosition(state);
+            if (_chapters.Count > 0) ChapterText = VideoChapter.At(_chapters, state.PositionSeconds)?.Title ?? "";
             if (Math.Abs(Volume - state.Volume) > 0.5) Volume = state.Volume;
             TimeText = FormatTime(state.PositionSeconds, state.DurationSeconds);
             SkipSponsors(state);

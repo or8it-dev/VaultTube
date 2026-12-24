@@ -75,6 +75,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _embedThumbnail;
     [ObservableProperty] private bool _sponsorBlock;
     [ObservableProperty] private bool _hideShorts;
+    [ObservableProperty] private string _filenameTemplate = "";
+
+    public IReadOnlyList<SponsorCategoryOption> SponsorCategoryOptions { get; }
 
     [ObservableProperty] private string _downloadFolder;
     [ObservableProperty] private string _ytDlpPath;
@@ -111,6 +114,12 @@ public partial class SettingsViewModel : ObservableObject
         _embedThumbnail = s.EmbedThumbnail;
         _sponsorBlock = s.SponsorBlock;
         _hideShorts = s.HideShorts;
+        _filenameTemplate = s.FilenameTemplate ?? "";
+
+        var chosen = SponsorBlockService.CleanCategories(s.SponsorCategories);
+        SponsorCategoryOptions = SponsorBlockService.AllCategories
+            .Select(id => new SponsorCategoryOption(id, chosen.Contains(id), SaveSponsorCategories))
+            .ToList();
         _downloadFolder = s.DownloadFolder ?? "";
         _ytDlpPath = s.YtDlpPath ?? "";
         _mpvPath = s.MpvPath ?? "";
@@ -157,6 +166,19 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (value is null) return;
         _ctx.Settings.FeedPollMinutes = value.Minutes;
+        _ctx.SaveSettings();
+    }
+
+    private void SaveSponsorCategories()
+    {
+        var picked = SponsorCategoryOptions.Where(o => o.IsChecked).Select(o => o.Id).ToList();
+        _ctx.Settings.SponsorCategories = picked.Count == 0 ? [.. SponsorBlockService.DefaultCategories] : picked;
+        _ctx.SaveSettings();
+    }
+
+    partial void OnFilenameTemplateChanged(string value)
+    {
+        _ctx.Settings.FilenameTemplate = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         _ctx.SaveSettings();
     }
 
@@ -217,4 +239,35 @@ public partial class SettingsViewModel : ObservableObject
         var t = text?.Trim().Trim('"');
         return string.IsNullOrEmpty(t) ? null : t;
     }
+}
+
+/// <summary>One SponsorBlock category in Settings: a label and a checkbox that saves when toggled.</summary>
+public sealed partial class SponsorCategoryOption : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    private readonly Action _changed;
+
+    public SponsorCategoryOption(string id, bool isChecked, Action changed)
+    {
+        Id = id;
+        _isChecked = isChecked;
+        _changed = changed;
+        Label = id switch
+        {
+            "sponsor" => "Sponsors",
+            "selfpromo" => "Self-promotion",
+            "interaction" => "Like / subscribe reminders",
+            "intro" => "Intros",
+            "outro" => "Outros and end cards",
+            "preview" => "Previews and recaps",
+            "filler" => "Off-topic filler",
+            _ => id
+        };
+    }
+
+    public string Id { get; }
+    public string Label { get; }
+
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _isChecked;
+
+    partial void OnIsCheckedChanged(bool value) => _changed();
 }

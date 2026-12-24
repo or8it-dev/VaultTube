@@ -13,6 +13,7 @@ public partial class MainViewModel : ObservableObject
 {
     private const int TabDownloads = 3;
     private const int TabSettings = 6;
+    private const int TabChannel = 7;
 
     private readonly SettingsService _settingsService = new();
     private readonly AppSettings _settings;
@@ -40,6 +41,8 @@ public partial class MainViewModel : ObservableObject
 
     public DownloadsViewModel Downloads { get; }
     public SubscriptionsViewModel Subscriptions { get; }
+    public ChannelPageViewModel Channel { get; }
+    public UpdatesViewModel Updates { get; }
     public HistoryViewModel History { get; }
     public PlaylistsViewModel Playlists { get; }
     public PlayerViewModel Player { get; }
@@ -293,6 +296,10 @@ public partial class MainViewModel : ObservableObject
 
         Downloads = new DownloadsViewModel(_ctx);
         Subscriptions = new SubscriptionsViewModel(_ctx);
+        Channel = new ChannelPageViewModel(_ctx, Subscriptions);
+        Updates = new UpdatesViewModel(_ctx);
+        _ = Updates.AutoCheckAsync();
+        Subscriptions.FeedUpdated += () => OnFeedChanged();
         Subscriptions.Changed += UpdateSubscribeState;
         History = new HistoryViewModel(_ctx, _history);
         Playlists = new PlaylistsViewModel(_ctx);
@@ -376,6 +383,99 @@ public partial class MainViewModel : ObservableObject
 
     // ---------------------------------------------------------------- search
 
+    /// <summary>Opens a channel's profile page (from a card, a row or the video page).</summary>
+    public void OpenChannel(string? channelId, string? name)
+    {
+        if (!YouTubeIds.IsChannelId(channelId))
+        {
+            Status = "That channel can't be opened from here (YouTube didn't say which channel it is).";
+            return;
+        }
+
+        SelectedTab = TabChannel;
+        _ = Channel.OpenAsync(channelId!, name);
+    }
+
+    [RelayCommand]
+    private void OpenVideoChannel() => OpenChannel(_video?.ChannelId, VideoChannel);
+
+    private string? _lastQuery;
+    private int _searchCount = 20;
+
+    /// <summary>True once a search has run and yt-dlp could still be asked for more (up to 100).</summary>
+    public bool CanLoadMore => _lastQuery is not null && Results.Count > 0 && _searchCount < 100 && !IsSearching;
+
+    [RelayCommand]
+    private async Task LoadMoreAsync()
+    {
+        if (_lastQuery is null || _searchCount >= 100) return;
+        var ytDlp = _ctx.GetYtDlp();
+        if (ytDlp is null) return;
+
+        var count = Math.Min(100, _searchCount + 20);
+        IsSearching = true;
+        Status = "Loading more...";
+        try
+        {
+            var found = await ytDlp.SearchAsync(_lastQuery, count);
+            if (_ctx.Settings.HideShorts) found = ShortsFilter.Remove(found);
+
+            var known = Results.Select(r => r.Result.Id).ToHashSet();
+            var added = 0;
+            foreach (var result in found.Where(r => known.Add(r.Id)))
+            {
+                var item = new ResultItemViewModel(result);
+                Results.Add(item);
+                _ = item.LoadThumbnailAsync();
+                added++;
+            }
+
+            _searchCount = count;
+            Status = added == 0 ? "No more results." : $"{Results.Count} results.";
+        }
+        catch (Exception ex)
+        {
+            Status = ex.Message;
+        }
+        finally
+        {
+            IsSearching = false;
+            OnPropertyChanged(nameof(CanLoadMore));
+        }
+    }
+
+    // ---- "N new" badge on the Feed tab
+    private const int TabFeed = 1;
+
+    public string FeedHeader
+    {
+        get
+        {
+            var seen = _settings.FeedSeenUtc;
+            var fresh = seen is null ? 0 : Subscriptions.Feed.Count(i => i.Result.PublishedUtc > seen);
+            return fresh > 0 ? $"Feed  ·  {fresh} new" : "Feed";
+        }
+    }
+
+    private void MarkFeedSeen()
+    {
+        _settings.FeedSeenUtc = DateTimeOffset.UtcNow;
+        _ctx.SaveSettings();
+        OnPropertyChanged(nameof(FeedHeader));
+    }
+
+    partial void OnSelectedTabChanged(int value)
+    {
+        if (value == TabFeed) MarkFeedSeen();
+    }
+
+    private void OnFeedChanged()
+    {
+        // The first run only starts the clock, so an old feed doesn't show up as "new".
+        if (_settings.FeedSeenUtc is null || SelectedTab == TabFeed) MarkFeedSeen();
+        else OnPropertyChanged(nameof(FeedHeader));
+    }
+
     [RelayCommand]
     private async Task SearchAsync()
     {
@@ -413,6 +513,8 @@ public partial class MainViewModel : ObservableObject
 
             SelectedResult = null;
             Results.Clear();
+            _lastQuery = text;
+            _searchCount = 20;
             foreach (var result in found)
             {
                 var item = new ResultItemViewModel(result);
@@ -421,6 +523,7 @@ public partial class MainViewModel : ObservableObject
             }
 
             Status = found.Count == 0 ? "No results." : $"{found.Count} results.";
+            OnPropertyChanged(nameof(CanLoadMore));
         }
         catch (OperationCanceledException)
         {
@@ -433,6 +536,7 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             if (ReferenceEquals(_searchCts, cts)) IsSearching = false;
+            OnPropertyChanged(nameof(CanLoadMore));
         }
     }
 
@@ -552,6 +656,7 @@ public partial class MainViewModel : ObservableObject
         var channelId = video.ChannelId!;
         Subscriptions.Toggle(channelId, video.Channel ?? channelId);
         UpdateSubscribeState();
+        Channel.RefreshSubscribeState();
     }
 
     [RelayCommand]
@@ -757,6 +862,7 @@ public partial class MainViewModel : ObservableObject
             : "Playing...";
 
         Player.SetSkipSegments([]);
+        Player.SetChapters(play.Info.Chapters);
         _ = LoadSponsorSegmentsAsync(play.Info.Id, token);
 
         try
@@ -812,7 +918,7 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
-            var segments = await new SponsorBlockService(SponsorHttp).GetSegmentsAsync(videoId);
+            var segments = await new SponsorBlockService(SponsorHttp).GetSegmentsAsync(videoId, SponsorBlockService.CleanCategories(_ctx.Settings.SponsorCategories));
             if (token == _playToken) Player.SetSkipSegments(segments);
         }
         catch

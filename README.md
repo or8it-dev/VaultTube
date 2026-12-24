@@ -3,7 +3,7 @@
 A private, custom YouTube desktop client written in C# with Avalonia. It uses yt-dlp to find and resolve
 videos and mpv to play them (4K, up to 60fps).
 
-Status: **v0.15.0**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
+Status: **v0.18.0**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
 pick a quality, and play it in mpv. Download videos, subscribe to channels without signing in, see a feed
 of new uploads, and get desktop notifications.
 
@@ -44,6 +44,44 @@ dotnet test
   because YouTube's stream URLs expire.
 - **Update yt-dlp** runs `yt-dlp -U`. Installs from a package manager (dnf, pip) can't self-update;
   the message tells you so, and you update them the usual way.
+
+### Dev and production channels (v0.18.0)
+
+- **Every commit on `main` (or `master`) builds all packages and replaces the pre-release tagged `dev`.** Dev versions look like
+  `0.18.0.123` (the version in `Directory.Build.props` plus the workflow run number), so they always rise and sort between releases.
+- **Production** is unchanged: push a tag like `v0.18.0` and a normal release is made (the one GitHub calls "latest").
+- **Settings > Updates > Update from** chooses the channel: *Production* (tagged releases) or *Development* (the `dev` build).
+  Tick *Install updates automatically* to have the start-up check install what it finds (Linux packages still ask for your password).
+- Moving from a dev build back to Production: the app only offers a release that is newer than your build, so you get the next tagged release.
+- **Flatpak** has a branch per channel: stable `flatpak install --user https://void-dev3d.github.io/VaultTube/vaulttube.flatpakref`,
+  dev `https://void-dev3d.github.io/VaultTube/vaulttube-dev.flatpakref`.
+
+### Channel pages, packages and updates (v0.17.0)
+
+- **Channel pages:** click a channel's avatar or name on a card, a row or the video page to open its profile: avatar, name,
+  subscriber count, description, a Subscribe button and its latest videos (Load more goes to 100). Hide Shorts applies here too.
+- **Releases build themselves.** Push a tag such as `v0.17.0` (`git tag v0.17.0 && git push --tags`) and
+  `.github/workflows/release.yml` builds and attaches to a GitHub release:
+  `vaulttube_<v>_amd64.deb`, `vaulttube-<v>-1.x86_64.rpm`, `VaultTube-<v>-x86_64.AppImage`,
+  `VaultTube-<v>-win-x64-setup.exe` (installer), `VaultTube-<v>-win-x64-portable.exe`, `VaultTube-<v>-x86_64.flatpak`, and `SHA256SUMS`.
+  Run the workflow by hand from the Actions tab to try the builds without releasing.
+- **Updates:** Settings > Updates checks the GitHub releases (on start if you like) and installs the right file for how you
+  installed: the .deb and .rpm through your package manager (asks for your password), the Windows installer silently, the
+  AppImage and the portable .exe by replacing themselves. Downloads are checked against `SHA256SUMS`.
+- **Flatpak updates** come from the repository the workflow publishes on GitHub Pages (branch `gh-pages`; enable Pages for that
+  branch once). Add it once with
+  `flatpak install --user https://void-dev3d.github.io/VaultTube/vaulttube.flatpakref`, then `flatpak update` (or your
+  software center) picks up every release. The repository is unsigned.
+- The release repository defaults to `void-dev3d/VaultTube` and can be changed in Settings > Updates. The repository (or at least its
+  releases) must be **public**, otherwise the app and Flatpak can't download anything without signing in.
+
+### Chapters, load more and more (v0.16.0)
+
+- **Chapters:** videos with chapters list them in the three-line menu (click to jump) and show the current chapter's name under the title.
+- **Load more results** button under the search results (up to 100).
+- **Feed badge:** the Feed tab reads "Feed · 3 new" for videos published since you last opened it.
+- **SponsorBlock categories:** choose which parts to skip (sponsors, self-promotion, reminders, intros, outros, previews, filler) in Settings > Playback.
+- **File name template** for downloads in Settings > Downloads. Only a short list of yt-dlp fields and plain characters are accepted; anything else uses the default.
 
 ### Smooth motion and Hide Shorts (v0.15.0)
 

@@ -96,8 +96,29 @@ public sealed class AppSettings
     /// <summary>Skip sponsor segments, self-promotion and interaction reminders using the community SponsorBlock database. Off by default (it asks sponsor.ajay.app about each video).</summary>
     public bool SponsorBlock { get; set; }
 
+    /// <summary>Look for a newer VaultTube in the GitHub releases when the app starts.</summary>
+    public bool AutoCheckUpdates { get; set; } = true;
+
+    /// <summary>Install an update on its own as soon as the start-up check finds one (Linux packages still ask for your password).</summary>
+    public bool AutoInstallUpdates { get; set; }
+
+    /// <summary>"stable" (tagged production releases) or "dev" (a build of every commit).</summary>
+    public string UpdateChannel { get; set; } = "stable";
+
+    /// <summary>GitHub repository (owner/name) whose releases are checked for updates.</summary>
+    public string UpdateRepository { get; set; } = "void-dev3d/VaultTube";
+
     /// <summary>Remove YouTube Shorts from search results and the subscriptions feed. Off by default.</summary>
     public bool HideShorts { get; set; }
+
+    /// <summary>Which SponsorBlock categories are skipped (sponsor, selfpromo, interaction, intro, outro, preview, filler).</summary>
+    public List<string> SponsorCategories { get; set; } = ["sponsor", "selfpromo", "interaction"];
+
+    /// <summary>yt-dlp filename template for downloads, such as "%(title)s [%(id)s]". Empty uses the default.</summary>
+    public string? FilenameTemplate { get; set; }
+
+    /// <summary>When the Feed tab was last looked at; videos published after this count as new in the tab's badge.</summary>
+    public DateTimeOffset? FeedSeenUtc { get; set; }
 
     /// <summary>Show a desktop notification when a subscribed channel uploads (Linux, via notify-send).</summary>
     public bool NotificationsEnabled { get; set; } = true;

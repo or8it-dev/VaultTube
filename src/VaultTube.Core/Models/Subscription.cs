@@ -24,6 +24,7 @@ public sealed record FeedEntry
         Id = VideoId,
         Title = Title,
         Channel = ChannelName,
+        ChannelId = ChannelId,
         PublishedUtc = Published
     };
 }

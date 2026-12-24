@@ -3,7 +3,7 @@ using VaultTube.Core.Models;
 namespace VaultTube.Core.Services;
 
 /// <summary>Builds the yt-dlp command line for a download. Pure logic, easy to unit test.</summary>
-public static class DownloadArguments
+public static partial class DownloadArguments
 {
     public const string OutputTemplate = "%(title).150B [%(id)s].%(ext)s";
 
@@ -16,7 +16,7 @@ public static class DownloadArguments
             "--no-warnings",
             "-N", "4",         // download 4 fragments at once (much faster for YouTube's DASH streams)
             "-P", options.OutputDir,
-            "-o", OutputTemplate,
+            "-o", SafeTemplate(options.FilenameTemplate),
             "--embed-metadata"
         };
 
@@ -61,6 +61,23 @@ public static class DownloadArguments
         args.Add(url);
         return args;
     }
+
+    /// <summary>
+    /// Checks a user's filename template. Only a short list of yt-dlp fields is allowed, plus plain letters, digits,
+    /// spaces and - _ . [ ] ( ). Anything else (a path separator, another field, a shell-ish character) means the
+    /// default template is used, so a template can never write outside the downloads folder. ".%(ext)s" is added when missing.
+    /// </summary>
+    public static string SafeTemplate(string? template)
+    {
+        var text = (template ?? "").Trim();
+        if (text.Length == 0 || text.Length > 200 || !TemplatePattern().IsMatch(text)) return OutputTemplate;
+        if (text.Contains("..", StringComparison.Ordinal)) return OutputTemplate;
+        return text.Contains("%(ext)s", StringComparison.Ordinal) ? text : text + ".%(ext)s";
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(?:%\((?:title|id|channel|uploader|upload_date|height|fps)(?:\.\d{1,3}B)?\)s|%\(ext\)s|[\p{L}\p{N} _\-\.\[\]\(\)])+$")]
+    private static partial System.Text.RegularExpressions.Regex TemplatePattern();
 
     internal static string VideoFormat(DownloadOptions options)
     {

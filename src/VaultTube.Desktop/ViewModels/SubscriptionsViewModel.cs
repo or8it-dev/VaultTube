@@ -19,6 +19,9 @@ public partial class SubscriptionsViewModel : ObservableObject, IDisposable
     private readonly HttpClient _http = FeedService.CreateHttpClient();
     private readonly FeedPoller _poller;
     private readonly ShortsFilter _shorts;
+
+    /// <summary>Raised after the feed list has been replaced.</summary>
+    public event Action? FeedUpdated;
     private readonly NotificationService _notifier = new();
     private readonly CancellationTokenSource _cts = new();
     private int _refreshing;
@@ -287,6 +290,8 @@ public partial class SubscriptionsViewModel : ObservableObject, IDisposable
 
         if (result.NewEntries.Count > 0)
             _ctx.SetStatus($"{result.NewEntries.Count} new video(s) from your subscriptions.");
+
+        FeedUpdated?.Invoke();
     }
 
     private void Notify(IReadOnlyList<FeedEntry> fresh)

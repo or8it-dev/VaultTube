@@ -46,6 +46,14 @@ public partial class MainWindow : Window
         _idleTimer.Start();
     }
 
+    /// <summary>The avatar or channel name on a card or row was clicked: open that channel's page.</summary>
+    private void OnChannelClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: ResultItemViewModel item } && DataContext is MainViewModel vm)
+            vm.OpenChannel(item.Result.ChannelId, item.Channel);
+        e.Handled = true;
+    }
+
     private void Poke() => (DataContext as MainViewModel)?.Poke();
 
     private void OnSeekPressed(object? sender, PointerPressedEventArgs e) =>

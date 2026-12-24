@@ -39,4 +39,5 @@ public sealed record DownloadOptions(
     CodecPreference Codec = CodecPreference.Auto,
     bool EmbedThumbnail = false,
     int? MaxHeight = null,
-    string? AudioLanguage = null);
+    string? AudioLanguage = null,
+    string? FilenameTemplate = null);

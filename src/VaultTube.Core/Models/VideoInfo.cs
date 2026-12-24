@@ -14,5 +14,7 @@ public sealed record VideoInfo
     /// <summary>User-Agent yt-dlp used to resolve the streams; mpv should reuse it.</summary>
     public string? UserAgent { get; init; }
 
+    public IReadOnlyList<VideoChapter> Chapters { get; init; } = [];
+
     public IReadOnlyList<StreamFormat> Formats { get; init; } = [];
 }

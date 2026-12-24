@@ -17,6 +17,17 @@ public sealed partial class SponsorBlockService
 {
     public static readonly IReadOnlyList<string> DefaultCategories = ["sponsor", "selfpromo", "interaction"];
 
+    /// <summary>The categories the settings page offers.</summary>
+    public static readonly IReadOnlyList<string> AllCategories = ["sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "filler"];
+
+    /// <summary>Keeps only known categories (no duplicates, in the standard order). An empty or unusable list becomes the defaults.</summary>
+    public static IReadOnlyList<string> CleanCategories(IEnumerable<string>? chosen)
+    {
+        var set = new HashSet<string>(chosen ?? [], StringComparer.Ordinal);
+        var clean = AllCategories.Where(set.Contains).ToList();
+        return clean.Count == 0 ? DefaultCategories : clean;
+    }
+
     private readonly HttpClient _http;
     private readonly string _baseUrl;
 

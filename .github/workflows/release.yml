@@ -1,0 +1,204 @@
+name: release
+
+# Two channels, both built by this file:
+#   production: push a tag like v0.17.0         -> a normal GitHub release (the "latest" release)
+#   dev:        every commit on main / master   -> the pre-release tagged "dev", replaced on each commit
+# Run it by hand ("Run workflow") to build everything without publishing anything.
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet test VaultTube.sln -c Release
+
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      branch: ${{ steps.v.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF_NAME#v}"; BRANCH=stable
+          else
+            # Dev builds: the version in Directory.Build.props plus the run number, e.g. 0.17.0.123 (always rises).
+            BASE=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)
+            V="$BASE.${{ github.run_number }}"; BRANCH=dev
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Building $V ($BRANCH)"
+
+  linux:
+    needs: [test, version]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Tools for packaging
+        run: sudo apt-get update && sudo apt-get install -y rpm libmpv2 libfuse2t64 desktop-file-utils
+      - name: Publish (self-contained, linux-x64)
+        run: >
+          dotnet publish src/VaultTube.Desktop -c Release -r linux-x64 --self-contained true
+          -p:Version=$VERSION -p:DebugType=none -o publish/linux-x64
+      - run: bash packaging/linux/build-deb.sh "$VERSION" publish/linux-x64 artifacts
+      - run: bash packaging/linux/build-rpm.sh "$VERSION" publish/linux-x64 artifacts
+      - run: bash packaging/linux/build-appimage.sh "$VERSION" publish/linux-x64 artifacts
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-packages, path: artifacts/* }
+      - uses: actions/upload-artifact@v4
+        with: { name: publish-linux, path: publish/linux-x64 }
+
+  windows:
+    needs: [test, version]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Get libmpv and mpv for Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force mpvdl, src/VaultTube.Desktop/tools | Out-Null
+          gh release download --repo zhongfly/mpv-winbuild --pattern "mpv-dev-x86_64-2*.7z" --dir mpvdl
+          gh release download --repo zhongfly/mpv-winbuild --pattern "mpv-x86_64-2*.7z" --dir mpvdl
+          Get-ChildItem mpvdl -Filter "mpv-dev-*.7z" | ForEach-Object { 7z x $_.FullName -ompvdl/dev -y | Out-Null }
+          Get-ChildItem mpvdl -Filter "mpv-x86_64-*.7z" | ForEach-Object { 7z x $_.FullName -ompvdl/exe -y | Out-Null }
+          Copy-Item mpvdl/dev/libmpv-2.dll src/VaultTube.Desktop/tools/
+          Copy-Item mpvdl/exe/mpv.exe src/VaultTube.Desktop/tools/
+      - name: Publish folder (for the installer)
+        shell: pwsh
+        run: >
+          dotnet publish src/VaultTube.Desktop -c Release -r win-x64 --self-contained true
+          -p:Version=$env:VERSION -p:DebugType=none -o publish/win-x64
+      - name: Publish single file (portable)
+        shell: pwsh
+        run: >
+          dotnet publish src/VaultTube.Desktop -c Release -r win-x64 --self-contained true
+          -p:Version=$env:VERSION -p:DebugType=none -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true
+          -o publish/win-x64-portable
+      - name: Build artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Copy-Item publish/win-x64-portable/VaultTube.exe "artifacts/VaultTube-$env:VERSION-win-x64-portable.exe"
+          $env:VT_VERSION = $env:VERSION
+          $env:VT_PUBLISH = (Resolve-Path publish/win-x64).Path
+          iscc packaging/windows/installer.iss
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-packages, path: artifacts/* }
+
+  flatpak:
+    needs: [version, linux]
+    runs-on: ubuntu-24.04
+    # Flatpak builds its own libmpv from source and can need tuning, so it never blocks the other packages.
+    continue-on-error: true
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      BRANCH: ${{ needs.version.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: publish-linux, path: publish/linux-x64 }
+      - name: Install Flatpak tooling and runtimes
+        run: |
+          sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+      - name: Previous repository (so updates build on earlier versions)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: { ref: gh-pages, path: pages }
+      - name: Build
+        run: |
+          mkdir -p pages
+          rm -rf pages/.git
+          bash packaging/flatpak/prepare.sh "$VERSION" publish/linux-x64
+          cd packaging/flatpak
+          flatpak-builder --force-clean --user --disable-rofiles-fuse --default-branch="$BRANCH" \
+            --repo=../../pages build io.github.voiddev3d.VaultTube.yml
+          cd ../..
+          flatpak build-update-repo --generate-static-deltas --prune pages
+          mkdir -p artifacts
+          flatpak build-bundle pages "artifacts/VaultTube-${VERSION}-x86_64.flatpak" io.github.voiddev3d.VaultTube "$BRANCH"
+          cp packaging/flatpak/vaulttube.flatpakref packaging/flatpak/vaulttube-dev.flatpakref packaging/flatpak/vaulttube.flatpakrepo pages/
+      - uses: actions/upload-artifact@v4
+        with: { name: flatpak-package, path: artifacts/* }
+      - name: Publish the update repository (GitHub Pages)
+        if: github.event_name == 'push'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: pages
+          publish_branch: gh-pages
+          keep_files: true
+          force_orphan: false
+
+  release:
+    # Production: a tag push makes a normal release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, linux, windows, flatpak]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dl, pattern: '*-package*', merge-multiple: true }
+      - name: Checksums
+        run: cd dl && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dl/*
+          generate_release_notes: true
+
+  dev-release:
+    # Dev: every commit on the main branch replaces the "dev" pre-release.
+    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')
+    needs: [version, linux, windows, flatpak]
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dl, pattern: '*-package*', merge-multiple: true }
+      - name: Checksums
+        run: cd dl && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Replace the dev release
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # The app reads the build's version from the "version:" line below, because the tag is always just "dev".
+          {
+            echo "version: $VERSION"
+            echo "commit: $GITHUB_SHA"
+            echo
+            echo "Automatic build of every commit. For the stable version use the latest tagged release."
+            echo
+            echo "Last commit: $COMMIT_MESSAGE"
+          } > notes.md
+          gh release delete dev --cleanup-tag --yes || true
+          gh release create dev dl/* --prerelease --target "$GITHUB_SHA" --title "Dev build $VERSION" --notes-file notes.md

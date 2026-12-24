@@ -52,7 +52,7 @@ public sealed class YtDlpService
         if (text.Length == 0)
             throw new ArgumentException("Enter something to search for.");
 
-        count = Math.Clamp(count, 1, 50);
+        count = Math.Clamp(count, 1, 100);
 
         var json = await RunAsync(["-J", "--flat-playlist", "--no-warnings", "--", $"ytsearch{count}:{text}"], ct);
         return ParseSearchResults(json);
@@ -82,6 +82,32 @@ public sealed class YtDlpService
         var url = "https://www.youtube.com/channel/" + channelId + "/videos";
         var json = await RunAsync(["-J", "--flat-playlist", "--playlist-end", count.ToString(), "--no-warnings", "--", url], ct);
         return ParseChannelVideos(json, channelId);
+    }
+
+    /// <summary>A channel's page: its name, description, follower count and newest uploads (up to 100, newest first).</summary>
+    public async Task<ChannelPage> GetChannelPageAsync(string channelId, int count = 30, CancellationToken ct = default)
+    {
+        if (!YouTubeIds.IsChannelId(channelId))
+            throw new ArgumentException("Not a valid channel ID.", nameof(channelId));
+
+        count = Math.Clamp(count, 1, 100);
+        var url = "https://www.youtube.com/channel/" + channelId + "/videos";
+        var json = await RunAsync(["-J", "--flat-playlist", "--playlist-end", count.ToString(), "--no-warnings", "--", url], ct);
+        return ParseChannelPage(json, channelId);
+    }
+
+    internal static ChannelPage ParseChannelPage(string json, string channelId)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var name = Str(root, "channel") ?? Str(root, "uploader") ?? Str(root, "title") ?? channelId;
+        if (name.EndsWith(" - Videos", StringComparison.Ordinal)) name = name[..^9];
+
+        var videos = ParseSearchResults(json)
+            .Select(v => v with { ChannelId = channelId, Channel = v.Channel ?? name })
+            .ToList();
+
+        return new ChannelPage(channelId, name, Str(root, "description"), Lng(root, "channel_follower_count"), videos);
     }
 
     internal static IReadOnlyList<FeedEntry> ParseChannelVideos(string json, string channelId)
@@ -199,8 +225,28 @@ public sealed class YtDlpService
             DurationSeconds = Dbl(root, "duration"),
             ThumbnailUrl = Str(root, "thumbnail"),
             UserAgent = userAgent,
+            Chapters = ParseChapters(root),
             Formats = formats
         };
+    }
+
+    internal static IReadOnlyList<VideoChapter> ParseChapters(JsonElement root)
+    {
+        var chapters = new List<VideoChapter>();
+        if (!root.TryGetProperty("chapters", out var el) || el.ValueKind != JsonValueKind.Array) return chapters;
+
+        foreach (var c in el.EnumerateArray())
+        {
+            if (c.ValueKind != JsonValueKind.Object) continue;
+            var start = Dbl(c, "start_time");
+            var end = Dbl(c, "end_time");
+            if (start is null || end is null || start < 0 || end <= start) continue;
+
+            var title = (Str(c, "title") ?? "").Trim();
+            chapters.Add(new VideoChapter(start.Value, end.Value, title.Length == 0 ? "Chapter " + (chapters.Count + 1) : title));
+        }
+
+        return chapters;
     }
 
     internal static ChannelInfo? ParseChannelInfo(string json)
@@ -236,6 +282,7 @@ public sealed class YtDlpService
                 Id = id!,
                 Title = Str(e, "title") ?? "(untitled)",
                 Channel = Str(e, "channel") ?? Str(e, "uploader"),
+                ChannelId = YouTubeIds.IsChannelId(Str(e, "channel_id")) ? Str(e, "channel_id") : null,
                 DurationSeconds = Dbl(e, "duration"),
                 ViewCount = Lng(e, "view_count")
             });

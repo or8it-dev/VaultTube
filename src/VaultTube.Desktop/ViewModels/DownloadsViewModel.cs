@@ -70,7 +70,8 @@ public partial class DownloadsViewModel : ObservableObject, IDisposable
             _ctx.Settings.Codec,
             _ctx.Settings.EmbedThumbnail,
             _ctx.Settings.MaxHeight,
-            _ctx.Settings.AudioLanguage);
+            _ctx.Settings.AudioLanguage,
+            _ctx.Settings.FilenameTemplate);
 
         try
         {

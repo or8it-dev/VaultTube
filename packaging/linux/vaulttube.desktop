@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=VaultTube
+GenericName=YouTube client
+Comment=A private YouTube desktop client with 4K playback, downloads and notifications
+Exec=vaulttube %U
+Icon=vaulttube
+Terminal=false
+Categories=AudioVideo;Video;Player;Network;
+Keywords=YouTube;video;stream;download;
+StartupWMClass=VaultTube

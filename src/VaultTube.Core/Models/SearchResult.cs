@@ -6,6 +6,9 @@ public sealed record SearchResult
     public required string Id { get; init; }
     public required string Title { get; init; }
     public string? Channel { get; init; }
+
+    /// <summary>The channel's UC... ID when yt-dlp reported a valid one (needed to open the channel page).</summary>
+    public string? ChannelId { get; init; }
     public double? DurationSeconds { get; init; }
     public long? ViewCount { get; init; }
 
