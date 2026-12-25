@@ -17,6 +17,10 @@
     <SolidColorBrush x:Key="VtGrey3Brush" Color="{StaticResource VtGrey3}" />
     <SolidColorBrush x:Key="VtTextSoftBrush" Color="#C4C8D2" />
     <SolidColorBrush x:Key="VtTextDimBrush" Color="#9AA0AC" />
+    <SolidColorBrush x:Key="VtTextBrush" Color="#F2F4F8" />
+    <!-- Floating bars over the video: always dark, tinted by the theme -->
+    <SolidColorBrush x:Key="VtOverlayBrush" Color="#D9303236" />
+    <SolidColorBrush x:Key="VtOverlayBorderBrush" Color="#44FFFFFF" />
 
     <!-- Extra colors: status and category tints -->
     <SolidColorBrush x:Key="VtTealBrush" Color="#3CC8B4" />
@@ -60,6 +64,15 @@
                                ChromeHigh="#515152"
                                ListLow="#3F4145"
                                ListMedium="#515152" />
+        <ColorPaletteResources x:Key="Light"
+                               Accent="#3F63D9"
+                               RegionColor="#F1F3F8"
+                               ChromeLow="#F1F3F8"
+                               ChromeMediumLow="#E2E6EE"
+                               ChromeMedium="#E2E6EE"
+                               ChromeHigh="#C9CFDB"
+                               ListLow="#E2E6EE"
+                               ListMedium="#C9CFDB" />
       </FluentTheme.Palettes>
     </FluentTheme>
 
@@ -81,7 +94,6 @@
     <Style Selector="TextBlock.icon">
       <Setter Property="FontFamily" Value="{StaticResource IconsRegular}" />
       <Setter Property="FontSize" Value="18" />
-      <Setter Property="Foreground" Value="White" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -116,16 +128,16 @@
 
     <!-- YouTube-style Subscribe: white pill -->
     <Style Selector="Button.subscribe">
-      <Setter Property="Background" Value="#F1F3F7" />
-      <Setter Property="Foreground" Value="#26282C" />
+      <Setter Property="Background" Value="{StaticResource VtTextBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource VtGrey3Brush}" />
     </Style>
     <Style Selector="Button.subscribe:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#FFFFFF" />
-      <Setter Property="Foreground" Value="#26282C" />
+      <Setter Property="Background" Value="{StaticResource VtTextSoftBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource VtGrey3Brush}" />
     </Style>
     <Style Selector="Button.subscribe:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource VtGrey1Brush}" />
-      <Setter Property="Foreground" Value="#C4C8D2" />
+      <Setter Property="Foreground" Value="{StaticResource VtTextSoftBrush}" />
     </Style>
 
     <!-- Round icon button: Classes="round" -->
@@ -139,7 +151,7 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.round:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#6684FA" />
+      <Setter Property="Background" Value="{StaticResource VtHighlightBrush}" />
     </Style>
     <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource VtHighlightBrush}" />
@@ -156,9 +168,11 @@
     <!-- A quieter button for secondary actions: Classes="quiet" -->
     <Style Selector="Button.quiet">
       <Setter Property="Background" Value="{StaticResource VtGrey2Brush}" />
+      <Setter Property="Foreground" Value="{StaticResource VtTextBrush}" />
     </Style>
     <Style Selector="Button.quiet:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource VtGrey1Brush}" />
+      <Setter Property="Foreground" Value="{StaticResource VtTextBrush}" />
     </Style>
 
     <!-- Inputs -->
@@ -185,7 +199,7 @@
       <Setter Property="Margin" Value="0,0,8,8" />
       <Setter Property="MinHeight" Value="34" />
       <Setter Property="CornerRadius" Value="17" />
-      <Setter Property="Foreground" Value="#E3E6EE" />
+      <Setter Property="Foreground" Value="{StaticResource VtTextBrush}" />
     </Style>
     <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
       <Setter Property="Background" Value="{StaticResource VtGrey2Brush}" />
@@ -253,19 +267,19 @@
       <Setter Property="RenderTransform" Value="scale(1.025)" />
     </Style>
     <Style Selector="ListBox.grid ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#3F4145" />
+      <Setter Property="Background" Value="{StaticResource VtGrey2Brush}" />
     </Style>
     <Style Selector="ListBox.grid ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#3F4145" />
+      <Setter Property="Background" Value="{StaticResource VtGrey2Brush}" />
     </Style>
     <Style Selector="ListBox.grid ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#3F4145" />
+      <Setter Property="Background" Value="{StaticResource VtGrey2Brush}" />
     </Style>
 
     <!-- Popups -->
     <Style Selector="FlyoutPresenter">
-      <Setter Property="Background" Value="#26282C" />
-      <Setter Property="BorderBrush" Value="#515152" />
+      <Setter Property="Background" Value="{StaticResource VtDeepBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource VtGrey1Brush}" />
       <Setter Property="CornerRadius" Value="16" />
       <Setter Property="Padding" Value="16" />
     </Style>

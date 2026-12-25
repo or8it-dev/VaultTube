@@ -3,7 +3,7 @@
 A private, custom YouTube desktop client written in C# with Avalonia. It uses yt-dlp to find and resolve
 videos and mpv to play them (4K, up to 60fps).
 
-Status: **v0.18.8**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
+Status: **v0.19.0**. Search YouTube (or paste a link), browse results with thumbnails, open a video page,
 pick a quality, and play it in mpv. Download videos, subscribe to channels without signing in, see a feed
 of new uploads, and get desktop notifications.
 
@@ -44,6 +44,18 @@ dotnet test
   because YouTube's stream URLs expire.
 - **Update yt-dlp** runs `yt-dlp -U`. Installs from a package manager (dnf, pip) can't self-update;
   the message tells you so, and you update them the usual way.
+
+### Themes (v0.19.0)
+
+Settings > Appearance has 14 colour themes, dark and light, and the choice applies the moment you click it and
+is remembered (`Theme` in settings.json): VaultTube Dark, VaultTube Light, Midnight, AMOLED Black, Nord, Dracula,
+Solarized Dark, Solarized Light, Forest, Rose, Sunset, Ocean, Paper and Sky. The floating controls over the video
+stay dark in every theme so they are readable on any picture. Every theme is checked by tests for readable text
+(contrast ratios), so a new one can be added in `Services/Themes.cs` and it must pass before it ships.
+
+**Pipeline fix:** the Flatpak job could fail at "Generating static deltas" (`Listing refs: opendir(refs/remotes)`)
+because git does not keep empty folders, so the repository restored from `gh-pages` lacked ones ostree needs.
+The workflow now recreates them.
 
 ### Dev and production channels (v0.18.0)
 
@@ -263,6 +275,7 @@ Stored in `~/.config/VaultTube/settings.json` (Linux) or `%APPDATA%\VaultTube\se
 | `EmbedThumbnail` | true/false | Embed the thumbnail in downloaded files |
 | `NotificationsEnabled` | true/false | Desktop notifications for new uploads |
 | `FeedPollMinutes` | number | How often subscriptions are checked |
+| `Theme` | theme id, e.g. `vaulttube-dark`, `nord`, `paper` | Colour theme (Settings > Appearance) |
 
 ## Layout
 

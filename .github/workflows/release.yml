@@ -143,6 +143,12 @@ jobs:
         run: |
           mkdir -p pages
           rm -rf pages/.git
+          # git does not keep empty folders, so a repo restored from gh-pages is missing
+          # the ones ostree needs (this was the "opendir(refs/remotes)" error).
+          if [ ! -f pages/config ]; then
+            ostree init --repo=pages --mode=archive-z2
+          fi
+          mkdir -p pages/refs/heads pages/refs/remotes pages/refs/mirrors pages/tmp pages/objects pages/state
           bash packaging/flatpak/prepare.sh "$VERSION" publish/linux-x64
           cd packaging/flatpak
           flatpak-builder --force-clean --user --disable-rofiles-fuse --default-branch="$BRANCH" \

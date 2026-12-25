@@ -1,5 +1,6 @@
 using Xunit;
 using System.Net;
+using VaultTube.Core.Models;
 using VaultTube.Core.Mpv;
 using VaultTube.Core.Services;
 
@@ -545,4 +546,92 @@ public class UpdateTests
                 ? new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)
                 : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) });
     }
+}
+
+public class ThemeTests
+{
+    private static IEnumerable<AppTheme> Themes => ThemeCatalog.All;
+
+    [Fact]
+    public void HasAtLeastTenThemesWithBothDarkAndLight()
+    {
+        Assert.True(ThemeCatalog.All.Count >= 10);
+        Assert.Contains(ThemeCatalog.All, t => t.IsLight);
+        Assert.Contains(ThemeCatalog.All, t => !t.IsLight);
+    }
+
+    [Fact]
+    public void IdsAndNamesAreUnique()
+    {
+        Assert.Equal(ThemeCatalog.All.Count, ThemeCatalog.All.Select(t => t.Id).Distinct().Count());
+        Assert.Equal(ThemeCatalog.All.Count, ThemeCatalog.All.Select(t => t.Name).Distinct().Count());
+    }
+
+    [Fact]
+    public void EveryColourIsAValidHexValue()
+    {
+        foreach (var t in Themes)
+        foreach (var hex in new[] { t.Blue, t.Highlight, t.Grey1, t.Grey2, t.Grey3, t.Deep, t.WindowTop,
+                     t.WindowBottom, t.Text, t.TextSoft, t.TextDim, t.Overlay })
+            Assert.True(ColorMath.TryParse(hex, out _), $"{t.Id}: {hex}");
+    }
+
+    [Fact]
+    public void LightFlagMatchesThePageBackground()
+    {
+        foreach (var t in Themes)
+            Assert.Equal(t.IsLight, ColorMath.Luminance(t.Grey3) > 0.4);
+    }
+
+    [Fact]
+    public void TextStaysReadable()
+    {
+        foreach (var t in Themes)
+        {
+            Assert.True(ColorMath.Contrast(t.Text, t.Grey3) >= 7, $"{t.Id} text on page");
+            Assert.True(ColorMath.Contrast(t.Text, t.Grey1) >= 4.5, $"{t.Id} text on hover");
+            Assert.True(ColorMath.Contrast(t.Text, t.Deep) >= 7, $"{t.Id} text on popups");
+            Assert.True(ColorMath.Contrast(t.TextSoft, t.Grey3) >= 4.5, $"{t.Id} soft text on page");
+            Assert.True(ColorMath.Contrast(t.TextSoft, t.Grey2) >= 4.5, $"{t.Id} soft text on cards");
+            Assert.True(ColorMath.Contrast(t.TextDim, t.Grey3) >= 4.0, $"{t.Id} dim text on page");
+            Assert.True(ColorMath.Contrast(t.TextDim, t.Grey2) >= 3.5, $"{t.Id} dim text on cards");
+            Assert.True(ColorMath.Contrast(t.Text, t.WindowTop) >= 7, $"{t.Id} text on window top");
+            Assert.True(ColorMath.Contrast(t.Text, t.WindowBottom) >= 7, $"{t.Id} text on window bottom");
+        }
+    }
+
+    [Fact]
+    public void AccentsWorkWithTheirTextAndTheBackground()
+    {
+        foreach (var t in Themes)
+        {
+            Assert.True(ColorMath.Contrast(t.OnAccent, t.Blue) >= 4.5, $"{t.Id} text on blue");
+            Assert.True(ColorMath.Contrast(t.OnAccent, t.Highlight) >= 3.0, $"{t.Id} text on highlight");
+            Assert.True(ColorMath.Contrast(t.Highlight, t.Grey3) >= 3.0, $"{t.Id} highlight on page");
+            Assert.True(ColorMath.Contrast("#FFFFFF", t.Overlay) >= 7, $"{t.Id} white on the video bar");
+        }
+    }
+
+    [Fact]
+    public void FindFallsBackToTheDefault()
+    {
+        Assert.Equal("nord", ThemeCatalog.Find("nord").Id);
+        Assert.Equal("nord", ThemeCatalog.Find("  NORD ").Id);
+        Assert.Equal(ThemeCatalog.DefaultId, ThemeCatalog.Find("nope").Id);
+        Assert.Equal(ThemeCatalog.DefaultId, ThemeCatalog.Find(null).Id);
+    }
+
+    [Fact]
+    public void ContrastMathMatchesKnownValues()
+    {
+        Assert.Equal(21.0, ColorMath.Contrast("#000000", "#FFFFFF"), 1);
+        Assert.Equal(1.0, ColorMath.Contrast("#336699", "#336699"), 3);
+        Assert.False(ColorMath.TryParse("336699", out _));
+        Assert.False(ColorMath.TryParse("#33669", out _));
+        Assert.False(ColorMath.TryParse("#GG6699", out _));
+    }
+
+    [Fact]
+    public void SettingsDefaultToTheDefaultTheme() =>
+        Assert.Equal(ThemeCatalog.DefaultId, new AppSettings().Theme);
 }

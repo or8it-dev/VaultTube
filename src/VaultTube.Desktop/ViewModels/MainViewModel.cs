@@ -281,6 +281,7 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel()
     {
         _settings = _settingsService.Load();
+        ThemeService.Apply(ThemeCatalog.Find(_settings.Theme));
 
         // Assign backing fields directly so loading doesn't trigger a save.
         _codec = _settings.Codec;

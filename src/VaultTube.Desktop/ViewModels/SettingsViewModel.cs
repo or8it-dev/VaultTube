@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VaultTube.Core.Models;
 using VaultTube.Core.Services;
+using VaultTube.Desktop.Services;
 
 namespace VaultTube.Desktop.ViewModels;
 
@@ -63,6 +64,11 @@ public partial class SettingsViewModel : ObservableObject
         new(MpvWindowStyle.Plain, "Plain mpv")
     ];
 
+    /// <summary>Every colour theme, for the picker under Settings > Appearance.</summary>
+    public IReadOnlyList<ThemeOption> ThemeOptions { get; } = ThemeCatalog.All.Select(t => new ThemeOption(t)).ToList();
+
+    [ObservableProperty] private ThemeOption _selectedTheme;
+
     [ObservableProperty] private PlayerModeOption _selectedPlayerMode;
     [ObservableProperty] private DecoderOption _selectedDecoder;
     [ObservableProperty] private PopOutStyleOption _selectedPopOutStyle;
@@ -97,6 +103,8 @@ public partial class SettingsViewModel : ObservableObject
         _ctx = ctx;
         var s = ctx.Settings;
 
+        var theme = ThemeCatalog.Find(s.Theme);
+        _selectedTheme = ThemeOptions.First(o => o.Id == theme.Id);
         _selectedPlayerMode = PlayerModeOptions.FirstOrDefault(o => o.Mode == s.PlayerMode) ?? PlayerModeOptions[0];
         _selectedDecoder = DecoderOptions.FirstOrDefault(o => o.Value == s.EmbeddedHwdec) ?? DecoderOptions[0];
         _selectedPopOutStyle = PopOutStyleOptions.FirstOrDefault(o => o.Style == s.PopOutStyle) ?? PopOutStyleOptions[0];
@@ -123,6 +131,14 @@ public partial class SettingsViewModel : ObservableObject
         _downloadFolder = s.DownloadFolder ?? "";
         _ytDlpPath = s.YtDlpPath ?? "";
         _mpvPath = s.MpvPath ?? "";
+    }
+
+    partial void OnSelectedThemeChanged(ThemeOption value)
+    {
+        if (value is null) return;
+        ThemeService.Apply(value.Theme);
+        _ctx.Settings.Theme = value.Id;
+        _ctx.SaveSettings();
     }
 
     partial void OnSelectedHeightChanged(HeightOption value)

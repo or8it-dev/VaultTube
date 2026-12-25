@@ -12,7 +12,7 @@
     <!-- One row for a video in the Search and Feed lists -->
     <DataTemplate x:Key="VideoRowTemplate">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,4">
-        <Border Grid.Column="0" Width="148" Height="83" CornerRadius="10" ClipToBounds="True" Background="#3F4145">
+        <Border Grid.Column="0" Width="148" Height="83" CornerRadius="10" ClipToBounds="True" Background="{StaticResource VtGrey2Brush}">
           <Grid>
             <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="{Binding ThumbOpacity}" Classes="fade" />
             <Border IsVisible="{Binding HasDuration}" Background="#CC000000" CornerRadius="4" Padding="4,1"
@@ -23,8 +23,8 @@
         </Border>
         <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Top">
           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Channel}" FontSize="12" Foreground="#C4C8D2" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding CardMeta}" FontSize="12" Foreground="#9AA0AC" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Channel}" FontSize="12" Foreground="{StaticResource VtTextSoftBrush}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding CardMeta}" FontSize="12" Foreground="{StaticResource VtTextDimBrush}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
       </Grid>
     </DataTemplate>
@@ -32,10 +32,10 @@
     <!-- Big YouTube-style card for the grid -->
     <DataTemplate x:Key="VideoCardTemplate">
       <StackPanel Width="288" Spacing="8" Margin="6,6,6,14">
-        <Border Width="288" Height="162" CornerRadius="10" ClipToBounds="True" Background="#3F4145">
+        <Border Width="288" Height="162" CornerRadius="10" ClipToBounds="True" Background="{StaticResource VtGrey2Brush}">
           <Grid>
             <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="{Binding ThumbOpacity}" Classes="fade" />
-            <Border IsVisible="{Binding IsNew}" Background="#3CC8B4" CornerRadius="5" Padding="7,2"
+            <Border IsVisible="{Binding IsNew}" Background="{StaticResource VtTealBrush}" CornerRadius="5" Padding="7,2"
                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
               <TextBlock Text="NEW" Foreground="#1B2B29" FontSize="11" FontWeight="Bold" />
             </Border>
@@ -55,9 +55,9 @@
           <StackPanel Grid.Column="1" Spacing="2">
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
             <Button Classes="quiet" Padding="0" Background="Transparent" HorizontalAlignment="Left" Click="OnChannelClick" ToolTip.Tip="Open channel">
-              <TextBlock Text="{Binding Channel}" FontSize="12" Foreground="#C4C8D2" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Channel}" FontSize="12" Foreground="{StaticResource VtTextSoftBrush}" TextTrimming="CharacterEllipsis" />
             </Button>
-            <TextBlock Text="{Binding CardMeta}" FontSize="12" Foreground="#9AA0AC" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding CardMeta}" FontSize="12" Foreground="{StaticResource VtTextDimBrush}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </Grid>
       </StackPanel>
@@ -70,10 +70,10 @@
     <Border DockPanel.Dock="Top" ClipToBounds="True" MaxHeight="{Binding TopBarMax}" Opacity="{Binding ChromeOpacity}">
     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="4,0,12,0">
-        <Border Width="36" Height="26" CornerRadius="8" Background="#6684FA">
+        <Border Width="36" Height="26" CornerRadius="8" Background="{StaticResource VtHighlightBrush}">
           <TextBlock Classes="icon solid" Text="{StaticResource GIPlay}" FontSize="13" />
         </Border>
-        <TextBlock FontSize="23" FontWeight="Bold" VerticalAlignment="Center"><Run Text="Vault" /><Run Text="Tube" Foreground="#6684FA" /></TextBlock>
+        <TextBlock FontSize="23" FontWeight="Bold" VerticalAlignment="Center"><Run Text="Vault" /><Run Text="Tube" Foreground="{StaticResource VtHighlightBrush}" /></TextBlock>
       </StackPanel>
       <Grid Grid.Column="1" ColumnDefinitions="*,Auto" MaxWidth="760" HorizontalAlignment="Stretch">
         <TextBox Grid.Column="0"
@@ -81,7 +81,7 @@
                  KeyDown="OnSearchKeyDown"
                  Text="{Binding SearchText}"
                  Watermark="Search YouTube, or paste a link or video ID" />
-        <Button Grid.Column="1" Command="{Binding SearchCommand}" Background="#515152"
+        <Button Grid.Column="1" Command="{Binding SearchCommand}" Background="{StaticResource VtGrey1Brush}" Foreground="{StaticResource VtTextBrush}"
                 CornerRadius="0,21,21,0" Padding="22,0" MinHeight="42" ToolTip.Tip="Search">
           <TextBlock Classes="icon" Text="{StaticResource GISearch}" />
         </Button>
@@ -261,7 +261,7 @@
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,4">
-                    <Border Grid.Column="0" Width="128" Height="72" CornerRadius="4" ClipToBounds="True" Background="#3F4145">
+                    <Border Grid.Column="0" Width="128" Height="72" CornerRadius="4" ClipToBounds="True" Background="{StaticResource VtGrey2Brush}">
                       <Image Source="{Binding Row.Thumbnail}" Stretch="UniformToFill" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
@@ -417,6 +417,41 @@
                   </StackPanel>
                 </ScrollViewer>
               </TabItem>
+              <TabItem Header="Appearance">
+                <ScrollViewer>
+                  <StackPanel Spacing="10" Margin="0,12,12,8">
+                    <TextBlock Text="Theme" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="Pick a look. It changes right away and is remembered." FontSize="12"
+                               Foreground="{StaticResource VtTextDimBrush}" />
+                    <ListBox ItemsSource="{Binding SettingsPage.ThemeOptions}"
+                             SelectedItem="{Binding SettingsPage.SelectedTheme}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                      <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                      </ListBox.ItemsPanel>
+                      <ListBox.ItemTemplate>
+                        <DataTemplate>
+                          <StackPanel Width="156" Spacing="6">
+                            <Border Height="62" CornerRadius="10" Background="{Binding PageBrush}"
+                                    BorderBrush="{Binding BorderBrush}" BorderThickness="1" Padding="10">
+                              <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                                <TextBlock Text="Aa" FontSize="15" FontWeight="Bold" Foreground="{Binding TextBrush}" />
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+                                  <Border Width="30" Height="12" CornerRadius="6" Background="{Binding CardBrush}" />
+                                  <Border Width="30" Height="12" CornerRadius="6" Background="{Binding BlueBrush}" />
+                                  <Border Width="30" Height="12" CornerRadius="6" Background="{Binding HighlightBrush}" />
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Kind}" FontSize="11" Opacity="0.7" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
               <TabItem Header="Updates">
                 <ScrollViewer>
                   <StackPanel Spacing="10" Margin="0,12,12,8">
@@ -456,8 +491,8 @@
               </Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                 <TextBlock Text="{Binding Channel.Name}" FontSize="22" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Channel.Followers}" FontSize="12" Foreground="#9AA0AC" />
-                <TextBlock Text="{Binding Channel.About}" FontSize="12" Foreground="#C4C8D2" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Channel.Followers}" FontSize="12" Foreground="{StaticResource VtTextDimBrush}" />
+                <TextBlock Text="{Binding Channel.About}" FontSize="12" Foreground="{StaticResource VtTextSoftBrush}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <Button Grid.Column="2" Classes="subscribe" Content="{Binding Channel.SubscribeText}" Command="{Binding Channel.ToggleSubscribeCommand}" VerticalAlignment="Center" />
             </Grid>
@@ -529,7 +564,7 @@
             <!-- Playback stats (press I) -->
             <Border Classes="fade" Opacity="{Binding Player.StatsOpacity}" IsHitTestVisible="False"
                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,48,0,0" Padding="14,10"
-                    CornerRadius="12" Background="#D9303236" BorderBrush="#6684FA" BorderThickness="1">
+                    CornerRadius="12" Background="{StaticResource VtOverlayBrush}" BorderBrush="{StaticResource VtHighlightBrush}" BorderThickness="1">
               <TextBlock Text="{Binding Player.StatsText}" FontFamily="monospace" FontSize="12" Foreground="White" />
             </Border>
 
@@ -538,11 +573,11 @@
               <Border Classes="fade" Opacity="{Binding Player.ActiveOpacity}" IsHitTestVisible="{Binding Player.IsActive}"
                       HorizontalAlignment="Center" VerticalAlignment="Bottom"
                       MaxWidth="620" Margin="16,0,16,16" Padding="16,10"
-                      CornerRadius="28" Background="#D9303236" BorderBrush="#515152" BorderThickness="1">
+                      CornerRadius="28" Background="{StaticResource VtOverlayBrush}" BorderBrush="{StaticResource VtOverlayBorderBrush}" BorderThickness="1">
                 <StackPanel Spacing="8">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
                     <Button Classes="round" Command="{Binding Player.SkipBackCommand}" ToolTip.Tip="Back 10 seconds"><TextBlock Classes="icon" Text="{StaticResource GITimePast}" /></Button>
-                    <Button Classes="round" Background="#6684FA" Width="52" Height="52" CornerRadius="26" Command="{Binding Player.TogglePauseCommand}" ToolTip.Tip="{Binding Player.PauseText}"><TextBlock Classes="icon solid" Text="{Binding Player.PlayPauseGlyph}" FontSize="22" /></Button>
+                    <Button Classes="round" Background="{StaticResource VtHighlightBrush}" Width="52" Height="52" CornerRadius="26" Command="{Binding Player.TogglePauseCommand}" ToolTip.Tip="{Binding Player.PauseText}"><TextBlock Classes="icon solid" Text="{Binding Player.PlayPauseGlyph}" FontSize="22" /></Button>
                     <Button Classes="round" Command="{Binding Player.SkipForwardCommand}" ToolTip.Tip="Forward 10 seconds"><TextBlock Classes="icon" Text="{StaticResource GITimeForward}" /></Button>
                   </StackPanel>
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
@@ -563,7 +598,7 @@
             <Grid Opacity="{Binding RailOpacity}" IsHitTestVisible="{Binding RailHit}">
               <Border Classes="fade" Opacity="{Binding Player.ActiveOpacity}" IsHitTestVisible="{Binding Player.IsActive}"
                       HorizontalAlignment="Left" VerticalAlignment="Center"
-                      Margin="20,0,0,0" Padding="10" CornerRadius="20" Background="#D9303236" BorderBrush="#515152" BorderThickness="1">
+                      Margin="20,0,0,0" Padding="10" CornerRadius="20" Background="{StaticResource VtOverlayBrush}" BorderBrush="{StaticResource VtOverlayBorderBrush}" BorderThickness="1">
                 <StackPanel Spacing="8">
                   <Button Command="{Binding Player.TogglePauseCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon solid" Text="{Binding Player.PlayPauseGlyph}" FontSize="16" /><TextBlock Text="{Binding Player.PauseText}" VerticalAlignment="Center" /></StackPanel></Button>
                   <Button Command="{Binding Player.SkipBackCommand}" Width="104" HorizontalContentAlignment="Left" Padding="14,10"><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Classes="icon" Text="{StaticResource GITimePast}" FontSize="16" /><TextBlock Text="10 s" VerticalAlignment="Center" /></StackPanel></Button>
@@ -575,7 +610,7 @@
               </Border>
               <Border IsVisible="{Binding Player.IsActive}"
                       VerticalAlignment="Bottom" Margin="110,0,20,16" Padding="14,8"
-                      CornerRadius="16" Background="#D9303236" BorderBrush="#515152" BorderThickness="1">
+                      CornerRadius="16" Background="{StaticResource VtOverlayBrush}" BorderBrush="{StaticResource VtOverlayBorderBrush}" BorderThickness="1">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                   <Slider x:Name="FullSeekSlider" Minimum="0" Maximum="{Binding Player.SeekMax}" Value="{Binding Player.SeekValue}" />
                   <TextBlock Grid.Column="1" Text="{Binding Player.TimeText}" Foreground="White" VerticalAlignment="Center" />
@@ -588,7 +623,7 @@
         <!-- Title, channel row (avatar, name, Subscribe), Play and the three-line menu; everything else lives in the menu -->
         <StackPanel Grid.Row="2" ClipToBounds="True" MaxHeight="{Binding InfoMax}" Opacity="{Binding ChromeOpacity}" Spacing="12" Margin="{Binding InfoMargin}">
           <TextBlock Text="{Binding VideoTitle}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-          <TextBlock Classes="fade" Text="{Binding Player.ChapterText}" Foreground="#6684FA" FontSize="13" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="fade" Text="{Binding Player.ChapterText}" Foreground="{StaticResource VtHighlightBrush}" FontSize="13" TextTrimming="CharacterEllipsis" />
           <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
             <Button Grid.Column="0" Grid.ColumnSpan="2" Classes="quiet" Padding="0" Background="Transparent" HorizontalAlignment="Left"
                     Command="{Binding OpenVideoChannelCommand}" ToolTip.Tip="Open channel">
@@ -598,7 +633,7 @@
                 </Border>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{Binding VideoChannel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding VideoMeta}" FontSize="12" Foreground="#9AA0AC" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding VideoMeta}" FontSize="12" Foreground="{StaticResource VtTextDimBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </StackPanel>
             </Button>
